@@ -41,3 +41,20 @@ export function journeyComplete(j: Journey, p: Progress): boolean {
 export function asset(path: string) {
   return import.meta.env.BASE_URL.replace(/\/$/, "") + path;
 }
+
+/** Turn demo mode (every night open) on or off for this browser session. */
+export function setDemoMode(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(DEMO_SESSION_KEY, "1");
+    else sessionStorage.removeItem(DEMO_SESSION_KEY);
+    if (!on) {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has("demo")) {
+        u.searchParams.delete("demo");
+        window.history.replaceState(null, "", u.toString());
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+}

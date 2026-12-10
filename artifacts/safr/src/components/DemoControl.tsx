@@ -1,32 +1,125 @@
-import { resetProgress, updateProgress, useProgress } from "@/lib/progress";
-import { isDemoQuery, nightsAvailable } from "@/lib/unlock";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { journeys } from "@content/journeys";
+import { basketKey, resetProgress, updateProgress, useProgress } from "@/lib/progress";
+import { isDemoQuery, nightsAvailable, setDemoMode } from "@/lib/unlock";
+import { SCENES } from "@/lib/scenes";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
-/** Small, quiet control so judges can move through nights in one sitting. */
-export function DemoControl() {
+/** "Demo controls": everything a presenter needs to show Safr in one sitting. */
+export function DemoControl({ variant = "light" }: { variant?: "light" | "dark" }) {
   const p = useProgress();
   const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const demo = isDemoQuery();
   const night = nightsAvailable(p);
+  const touch = () => updateProgress((x) => ({ ...x })); // re-render listeners
+
+  const actions: { id: string; label: string; hint: string; run: () => void }[] = [
+    {
+      id: "open-all",
+      label: demo ? "Every night is open" : "Open every night",
+      hint: demo ? "Turn off to return to one chapter per night" : "Skip the nightly unlocks",
+      run: () => {
+        setDemoMode(!demo);
+        touch();
+        toast({ title: demo ? "Nightly unlocks restored" : "Every night is open" });
+      },
+    },
+    {
+      id: "next-night",
+      label: "Skip to next night",
+      hint: `It's night ${night} of the journey`,
+      run: () => {
+        updateProgress((x) => ({ ...x, demoExtraNights: x.demoExtraNights + 1 }));
+        toast({ title: `Night ${night + 1} has arrived` });
+      },
+    },
+    {
+      id: "complete",
+      label: "Unlock all recipes",
+      hint: "Stamp every chapter, both paths, full baskets",
+      run: () => {
+        setDemoMode(true);
+        updateProgress((x) => {
+          const chapters = { ...x.chapters };
+          for (const j of journeys.filter((jj) => jj.status === "playable")) {
+            for (const c of j.chapters) {
+              const prev = chapters[c.id] ?? {};
+              const all = c.choice.options.map((o) => o.id);
+              chapters[c.id] = {
+                ...prev,
+                choiceId: prev.choiceId ?? all[0],
+                paths: Array.from(new Set([...(prev.paths ?? []), ...all])),
+                basket: Array.from(new Set([...(prev.basket ?? []), ...(SCENES[c.id]?.collect ?? []).map((k) => basketKey(k.dishId, k.item))])),
+                stamped: true,
+                stampedAt: prev.stampedAt ?? new Date().toISOString(),
+              };
+            }
+          }
+          return { ...x, chapters };
+        });
+        toast({ title: "Every recipe unlocked", description: "All stamps, souvenirs and codex cards are in the Safarnama." });
+      },
+    },
+    {
+      id: "reset",
+      label: "Reset the experience",
+      hint: "A blank Safarnama, back to night 1",
+      run: () => {
+        resetProgress();
+        setDemoMode(false);
+        touch();
+        toast({ title: "Fresh start", description: "Your Safarnama is blank again." });
+      },
+    },
+  ];
+
+  const dark = variant === "dark";
   return (
-    <div data-testid="demo-control"
-      className="fixed bottom-3 left-3 z-50 flex items-center gap-3 border border-[hsl(var(--gold)/0.5)] bg-[hsl(var(--ivory)/0.95)] px-3 py-1.5 text-xs text-[hsl(var(--date))] backdrop-blur">
-      <span className="font-serif italic">Demo{isDemoQuery() ? " · all nights open" : ` · night ${night}`}</span>
-      {!isDemoQuery() && (
-        <button data-testid="button-demo-skip" className="ink-link"
-          onClick={() => {
-            updateProgress((x) => ({ ...x, demoExtraNights: x.demoExtraNights + 1 }));
-            toast({ title: `Night ${night + 1} has arrived`, description: "The next chapter is open." });
-          }}>
-          Skip to next night
-        </button>
-      )}
-      <button data-testid="button-demo-reset" className="ink-link"
-        onClick={() => {
-          resetProgress();
-          toast({ title: "Demo reset", description: "Your Safarnama is blank again." });
-        }}>
-        Reset
+    <div className="relative" data-testid="demo-control">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        data-testid="button-demo-controls"
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm transition-colors",
+          dark ? "text-[#f7efe0] hover:bg-white/10" : "border border-[hsl(var(--gold)/0.5)] text-[hsl(var(--date))] hover:bg-[hsl(var(--vellum)/0.6)]",
+        )}
+      >
+        <span className="sm:hidden">Demo</span>
+        <span className="hidden sm:inline">Demo controls</span>
       </button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-[55]" onClick={() => setOpen(false)} />
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="absolute right-0 top-full z-[56] mt-2 w-72 border border-[hsl(var(--gold)/0.6)] bg-[hsl(var(--ivory))] p-2 text-left text-[hsl(var(--ink))] shadow-lg"
+            >
+              <p className="px-3 pb-1 pt-2 font-serif text-lg italic">Demo controls</p>
+              <p className="px-3 pb-2 text-xs text-[hsl(var(--date)/0.75)]">For presenting Safr. Changes stay in this browser.</p>
+              {actions.map((a) => (
+                <button
+                  key={a.id}
+                  data-testid={`button-demo-${a.id}`}
+                  onClick={() => {
+                    a.run();
+                    setOpen(false);
+                  }}
+                  className={cn("block w-full px-3 py-2.5 text-left transition-colors hover:bg-[hsl(var(--vellum))]", a.id === "reset" && "mt-1 border-t border-[hsl(var(--border))] text-[hsl(var(--terracotta))]")}
+                >
+                  <span className="block text-sm font-medium">{a.label}</span>
+                  <span className="block text-xs text-[hsl(var(--date)/0.7)]">{a.hint}</span>
+                </button>
+              ))}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

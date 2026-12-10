@@ -19,19 +19,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="font-serif text-[1.65rem] leading-none text-[hsl(var(--ink))]">Safr</span>
               <span className="font-arabic text-xl leading-none text-[hsl(var(--terracotta))]">سفر</span>
             </Link>
-            <nav className="flex gap-6 text-sm">
+            <nav className="flex items-center gap-6 text-sm">
               {nav.map((n) => (
                 <Link key={n.href} href={n.href} data-testid={`link-nav-${n.label.toLowerCase()}`}
                   className={cn("py-1 transition-colors", n.active ? "border-b border-[hsl(var(--ink))] text-[hsl(var(--ink))]" : "text-[hsl(var(--date)/0.75)] hover:text-[hsl(var(--ink))]")}>
                   {n.label}
                 </Link>
               ))}
+              <DemoControl />
             </nav>
           </div>
         </header>
       )}
       <main className={immersive ? "" : "pb-28"}>{children}</main>
-      <DemoControl />
     </div>
   );
 }
