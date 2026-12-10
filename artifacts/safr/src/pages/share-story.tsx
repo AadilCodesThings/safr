@@ -80,10 +80,10 @@ export default function ShareStoryPage() {
         <div className="flex justify-center"><StampBadge variant="gold" size={170} label="Storyteller" sub="SAFR STORIES" center="✦" animate /></div>
         <h1 className="mt-8 text-5xl">Thank you, {f.name.split(" ")[0]}.</h1>
         <p className="mx-auto mt-4 max-w-md text-lg leading-relaxed text-[hsl(var(--date))]">
-          Your story is on its way to us. We'll write to you before anything is published. Your family's page and a Storyteller seal are already in your Safarnama.
+          Your story is on its way to us. We'll write to you before anything is published. Your family's page is in your Safarnama's Letters, with a Storyteller seal.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-6">
-          <Link href="/safarnama" className="btn-ink" data-testid="link-story-safarnama">Open your Safarnama <Glyph name="arrow" size={18} /></Link>
+          <Link href="/safarnama?tab=letters" className="btn-ink" data-testid="link-story-safarnama">See your family's page <Glyph name="arrow" size={18} /></Link>
           <Link href="/" className="ink-link font-serif text-lg">Back to Safr</Link>
         </div>
       </div>

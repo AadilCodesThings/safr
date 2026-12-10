@@ -11,17 +11,25 @@ import { currentSeason, hijriToday, SEASON_HINTS, SEASON_NAMES } from "@/lib/sea
 import { chapterStatus } from "@/lib/unlock";
 import { cn } from "@/lib/utils";
 
-type Tab = "wall" | "stamps" | "recipes" | "codex" | "souvenirs";
+type Tab = "wall" | "stamps" | "letters" | "recipes" | "codex" | "souvenirs";
 const TABS: { id: Tab; label: string }[] = [
   { id: "wall", label: "Iftar Wall" },
   { id: "stamps", label: "Stamps" },
+  { id: "letters", label: "Letters" },
   { id: "recipes", label: "Recipes" },
   { id: "codex", label: "Codex" },
   { id: "souvenirs", label: "Souvenirs" },
 ];
 
 export default function Safarnama() {
-  const [tab, setTab] = useState<Tab>("wall");
+  const [tab, setTab] = useState<Tab>(() => {
+    try {
+      const t = new URLSearchParams(window.location.search).get("tab");
+      return TABS.some((x) => x.id === t) ? (t as Tab) : "wall";
+    } catch {
+      return "wall";
+    }
+  });
   const [sharingId, setSharingId] = useState<string | null>(null);
   const { toast } = useToast();
   const p = useProgress();
@@ -53,49 +61,9 @@ export default function Safarnama() {
         </p>
       </header>
 
-      {hasLetter && finalCh?.closingGift && (
-        <section data-testid="card-nurs-letter" className="folio mx-auto mt-14 max-w-2xl px-9 py-12 sm:px-14"
-          style={{ backgroundImage: "repeating-linear-gradient(transparent, transparent 35px, hsl(20 30% 50% / 0.08) 36px)" }}>
-          <Corner className="absolute left-5 top-5 text-[hsl(var(--gold))]" />
-          <Corner className="absolute right-5 top-5 text-[hsl(var(--gold))]" flip="x" />
-          <Corner className="absolute bottom-5 left-5 text-[hsl(var(--gold))]" flip="y" />
-          <Corner className="absolute bottom-5 right-5 text-[hsl(var(--gold))]" flip="xy" />
-          <p className="eyebrow">The first page · Baghdad, 950</p>
-          <h2 className="mt-2 font-serif text-4xl italic">{finalCh.closingGift.title}</h2>
-          <p className="mt-6 font-serif text-xl italic leading-[1.75] text-[hsl(var(--ink)/0.9)]">
-            "I wrote it all down. The julab, Umm Salim's sikbaj, the harisa. So you don't forget us. Wherever you go next, write it down too."
-          </p>
-          <ul className="mt-6 space-y-1">
-            {baghdadDishes.map((d) => (
-              <li key={d.id} className="flex items-baseline justify-between gap-4 border-b border-dotted border-[hsl(var(--date)/0.3)] py-1.5">
-                <span className="font-serif text-lg">{d.name}</span>
-                {d.nameArabic && <span className="font-arabic text-lg text-[hsl(var(--terracotta))]">{d.nameArabic}</span>}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 text-right font-serif text-xl italic text-[hsl(var(--lapis))]">Nur, al-Karkh</p>
-        </section>
-      )}
 
-      {p.story && (
-        <section data-testid="card-my-story" className="folio mx-auto mt-10 max-w-2xl px-9 py-12 sm:px-14">
-          <Corner className="absolute left-5 top-5 text-[hsl(var(--gold))]" />
-          <Corner className="absolute right-5 top-5 text-[hsl(var(--gold))]" flip="x" />
-          <div className="grid items-center gap-8 sm:grid-cols-[1fr_auto]">
-            <div>
-              <p className="eyebrow">Your family's page · Safr Stories</p>
-              <h2 className="mt-2 font-serif text-4xl">{p.story.name}</h2>
-              <p className="mt-1 text-sm text-[hsl(var(--date)/0.85)]">{p.story.from} → {p.story.now}</p>
-              <p className="mt-5 font-serif text-xl italic leading-relaxed">"{p.story.backHome.length > 180 ? p.story.backHome.slice(0, 180).trimEnd() + "…" : p.story.backHome}"</p>
-              <p className="mt-4 text-sm text-[hsl(var(--terracotta))]">{p.story.dish}</p>
-              <p className="mt-4 text-xs text-[hsl(var(--date)/0.65)]">Sent {new Date(p.story.at).toLocaleDateString(undefined, { month: "long", day: "numeric" })} · we'll check with you before it's published</p>
-            </div>
-            {p.story.photo && <img src={p.story.photo} alt="" className="arch mx-auto h-40 w-32 object-cover" />}
-          </div>
-        </section>
-      )}
 
-      <div role="tablist" aria-label="Safarnama sections" className="mt-14 flex justify-center gap-8 border-b border-[hsl(var(--gold)/0.4)]">
+      <div role="tablist" aria-label="Safarnama sections" className="mt-14 flex gap-7 overflow-x-auto whitespace-nowrap border-b border-[hsl(var(--gold)/0.4)] px-2 sm:justify-center">
         {TABS.map(({ id, label }) => (
           <button key={id} role="tab" aria-selected={tab === id} data-testid={`tab-safarnama-${id}`} onClick={() => setTab(id)}
             className={cn("-mb-px border-b px-1 pb-3 font-serif text-lg transition-colors",
@@ -209,6 +177,71 @@ export default function Safarnama() {
               </ul>
             )}
           </section>
+        </div>
+      )}
+
+      {tab === "letters" && (
+        <div className="mx-auto mt-12 max-w-2xl space-y-14" data-testid="section-letters">
+          <p className="text-center text-[hsl(var(--date)/0.8)]">Letters from the people you meet on the road, and the page your family writes.</p>
+
+          {hasLetter && finalCh?.closingGift ? (
+        <section data-testid="card-nurs-letter" className="folio mx-auto max-w-2xl px-9 py-12 sm:px-14"
+          style={{ backgroundImage: "repeating-linear-gradient(transparent, transparent 35px, hsl(20 30% 50% / 0.08) 36px)" }}>
+          <Corner className="absolute left-5 top-5 text-[hsl(var(--gold))]" />
+          <Corner className="absolute right-5 top-5 text-[hsl(var(--gold))]" flip="x" />
+          <Corner className="absolute bottom-5 left-5 text-[hsl(var(--gold))]" flip="y" />
+          <Corner className="absolute bottom-5 right-5 text-[hsl(var(--gold))]" flip="xy" />
+          <p className="eyebrow">The first page · Baghdad, 950</p>
+          <h2 className="mt-2 font-serif text-4xl italic">{finalCh.closingGift.title}</h2>
+          <p className="mt-6 font-serif text-xl italic leading-[1.75] text-[hsl(var(--ink)/0.9)]">
+            "I wrote it all down. The julab, Umm Salim's sikbaj, the harisa. So you don't forget us. Wherever you go next, write it down too."
+          </p>
+          <ul className="mt-6 space-y-1">
+            {baghdadDishes.map((d) => (
+              <li key={d.id} className="flex items-baseline justify-between gap-4 border-b border-dotted border-[hsl(var(--date)/0.3)] py-1.5">
+                <span className="font-serif text-lg">{d.name}</span>
+                {d.nameArabic && <span className="font-arabic text-lg text-[hsl(var(--terracotta))]">{d.nameArabic}</span>}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-right font-serif text-xl italic text-[hsl(var(--lapis))]">Nur, al-Karkh</p>
+        </section>
+          ) : (
+            <div className="flex items-center gap-4 border-t border-dashed border-[hsl(var(--date)/0.3)] px-2 py-6 text-[hsl(var(--date)/0.65)]" data-testid="letter-locked-nur">
+              <Glyph name="lock" size={18} />
+              <p className="font-serif text-lg italic">A letter waits at the end of {baghdad?.title ?? "the journey"}. Finish night III to receive it.</p>
+            </div>
+          )}
+
+          {p.story ? (
+        <section data-testid="card-my-story" className="folio mx-auto max-w-2xl px-9 py-12 sm:px-14">
+          <Corner className="absolute left-5 top-5 text-[hsl(var(--gold))]" />
+          <Corner className="absolute right-5 top-5 text-[hsl(var(--gold))]" flip="x" />
+          <div className="grid items-center gap-8 sm:grid-cols-[1fr_auto]">
+            <div>
+              <p className="eyebrow">Your family's page · Safr Stories</p>
+              <h2 className="mt-2 font-serif text-4xl">{p.story!.name}</h2>
+              <p className="mt-1 text-sm text-[hsl(var(--date)/0.85)]">{p.story!.from} → {p.story!.now}</p>
+              <p className="mt-5 font-serif text-xl italic leading-relaxed">"{p.story!.backHome.length > 180 ? p.story!.backHome.slice(0, 180).trimEnd() + "…" : p.story!.backHome}"</p>
+              <p className="mt-4 text-sm text-[hsl(var(--terracotta))]">{p.story!.dish}</p>
+              <p className="mt-4 text-xs text-[hsl(var(--date)/0.65)]">Sent {new Date(p.story!.at).toLocaleDateString(undefined, { month: "long", day: "numeric" })} · we'll check with you before it's published</p>
+            </div>
+            {p.story!.photo && <img src={p.story!.photo} alt="" className="arch mx-auto h-40 w-32 object-cover" />}
+          </div>
+        </section>
+          ) : (
+            <div className="folio px-9 py-10 text-center" data-testid="letter-invite-story">
+              <p className="eyebrow">Your family's page</p>
+              <p className="mt-2 font-serif text-2xl">This page is yours to write.</p>
+              <p className="mx-auto mt-2 max-w-sm text-sm text-[hsl(var(--date)/0.8)]">Share where your family came from and the dish that came with you. It becomes a page here, and earns the Storyteller seal.</p>
+              <Link href="/stories/share" className="btn-ink mt-6">Write your family's page <Glyph name="arrow" size={16} /></Link>
+            </div>
+          )}
+
+          <div className="flex items-center gap-4 border-t border-dashed border-[hsl(var(--date)/0.3)] px-2 py-6 text-[hsl(var(--date)/0.55)]">
+            <Glyph name="lock" size={18} />
+            <p className="font-serif text-lg italic">More letters arrive with Córdoba and the Ramadan Route.</p>
+          </div>
         </div>
       )}
 
