@@ -1,6 +1,6 @@
 import { Link, useParams } from "wouter";
 import { getStoryById } from "@content/stories";
-import { asset } from "@/lib/unlock";
+import { StoryArt, SampleTag } from "@/components/StoryArt";
 import { ArchOutline, Divider, Glyph } from "@/components/ornament";
 import NotFound from "./not-found";
 
@@ -16,13 +16,19 @@ export default function StoryPage() {
       <div className="mt-10 grid items-start gap-14 md:grid-cols-[5fr_7fr]">
         <div className="relative mx-auto aspect-[100/128] w-full max-w-[380px] md:sticky md:top-24">
           <div className="arch absolute inset-0 overflow-hidden bg-[hsl(var(--vellum))]">
-            <img src={asset(s.photo)} alt={s.photoAlt} className="h-full w-full object-cover" />
+            <StoryArt story={s} />
           </div>
           <ArchOutline className="pointer-events-none absolute -inset-[7px] text-[hsl(var(--gold))]" />
         </div>
         <div>
           <p className="eyebrow">Safr Stories · {s.from} → {s.now}{s.arrived ? ` · since ${s.arrived}` : ""}</p>
           <h1 className="mt-2 text-5xl leading-tight sm:text-6xl">{s.name}</h1>
+          {s.sample && (
+            <p className="mt-4 border-l border-[hsl(var(--terracotta))] pl-4 text-sm text-[hsl(var(--date))]" data-testid="note-sample-story">
+              <SampleTag className="mr-2 text-[hsl(var(--terracotta))]" />
+              This family is invented to show what a Safr Story looks like. Real stories are shared by the families themselves, with their permission.
+            </p>
+          )}
           <div className="mt-8 space-y-5 font-serif text-xl leading-relaxed">
             {s.story.map((para, i) => <p key={i}>{para}</p>)}
           </div>
