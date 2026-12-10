@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Safr"
+description = "Safr is an interactive, narrated journey through Islamic history, culture, and cuisine for Ramadan. Travelers explore historic cities chapter by chapter, make perspective choices to collect souvenirs, reflect on Quran verses, cook historic iftar dishes, and fill their Safarnama passport-cookbook with ink and gold stamps."
+version = "1.0.0"
+id = "artifacts/safr"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23005
+
+[services.development]
+run = "pnpm --filter @workspace/safr run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/safr", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/safr/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23005"
+BASE_PATH = "/"
