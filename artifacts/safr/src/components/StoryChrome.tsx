@@ -7,7 +7,7 @@ import { Glyph, Star8 } from "./ornament";
 export type Marker = { at: number; label: string };
 
 /** Thin progress line across the top of the story, with star milestones and time left. */
-export function StoryProgress({ markers, words }: { markers: Marker[]; words: number }) {
+export function StoryProgress({ markers, words, hidden = false }: { markers: Marker[]; words: number; hidden?: boolean }) {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
   const [p, setP] = useState(0);
@@ -15,7 +15,10 @@ export function StoryProgress({ markers, words }: { markers: Marker[]; words: nu
   const minutes = Math.max(0, Math.ceil((words * (1 - p)) / 190));
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-50" data-testid="story-progress">
+    <div
+      className="pointer-events-none fixed inset-x-0 top-0 z-50"
+      data-testid="story-progress"
+    >
       <div className="relative h-[3px] w-full bg-[rgba(12,9,16,0.18)]">
         <motion.div className="absolute inset-y-0 left-0 w-full origin-left bg-[#e7c27c]" style={{ scaleX }} />
         {markers.map((m) => {
@@ -28,7 +31,7 @@ export function StoryProgress({ markers, words }: { markers: Marker[]; words: nu
         })}
       </div>
       <AnimatePresence>
-        {minutes > 0 && p > 0.02 && (
+        {!hidden && minutes > 0 && p > 0.02 && (
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -49,16 +52,22 @@ function nextMarker(markers: Marker[], p: number) {
 }
 
 /** The basket that follows you down the story, filling as you tap ingredients. */
-export function Basket({ collect, gathered }: { collect: Collectible[]; gathered: string[] }) {
+export function Basket({ collect, gathered, hidden = false }: { collect: Collectible[]; gathered: string[]; hidden?: boolean }) {
   const [open, setOpen] = useState(false);
   const unique = dedupe(collect);
   const have = unique.filter((c) => gathered.includes(basketKey(c.dishId, c.item)));
   if (!unique.length) return null;
 
   return (
-    <div className="fixed bottom-14 right-3 z-40 text-[#f7efe0] sm:bottom-5 sm:right-5" data-testid="basket">
+    <div
+      className={`fixed bottom-14 right-3 z-40 text-[#f7efe0] transition-all duration-500 sm:bottom-5 sm:right-5 ${
+        hidden ? "pointer-events-none translate-y-2 opacity-0" : "translate-y-0 opacity-100"
+      }`}
+      aria-hidden={hidden}
+      data-testid="basket"
+    >
       <AnimatePresence>
-        {open && (
+        {open && !hidden && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}

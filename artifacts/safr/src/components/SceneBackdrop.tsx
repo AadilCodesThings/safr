@@ -43,7 +43,6 @@ export function SceneBackdrop({
   const orbY = useKey(progress, keys, "orbY");
   const stars = useKey(progress, keys, "stars");
   const lamps = useKey(progress, keys, "lamps");
-  const scrim = useKey(progress, keys, "scrim");
 
   const sky = useMotionTemplate`linear-gradient(to bottom, ${top} 0%, ${bottom} 78%)`;
   const orbTop = useTransform(orbY, (v) => `${v * 100}%`);
@@ -52,6 +51,17 @@ export function SceneBackdrop({
   const farY = useTransform(progress, [0, 1], reduce ? [0, 0] : [0, -24]);
   const midY = useTransform(progress, [0, 1], reduce ? [0, 0] : [10, -50]);
   const nearY = useTransform(progress, [0, 1], reduce ? [0, 0] : [30, -70]);
+
+  const darkScrim = useTransform(progress, (v) => {
+    let k = keys[0];
+    for (const key of keys) if (v >= key.at - 0.08) k = key;
+    return k.text === "#f7efe0" ? Math.max(0.7, k.scrim) : 0;
+  });
+  const lightMist = useTransform(progress, (v) => {
+    let k = keys[0];
+    for (const key of keys) if (v >= key.at - 0.08) k = key;
+    return k.text === "#f7efe0" ? 0 : 1;
+  });
 
   return (
     <div className="absolute inset-0 overflow-hidden">
@@ -79,8 +89,16 @@ export function SceneBackdrop({
         midY={midY}
         nearY={nearY}
       />
-      {/* legibility: darkens the lower-middle where text sits */}
-      <motion.div style={{ opacity: scrim }} className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(14,10,20,0.75),transparent_80%)]" />
+      {/* legibility: soft warm mist behind dark ink in afternoon beats */}
+      <motion.div
+        style={{ opacity: lightMist }}
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_72%_48%_at_50%_50%,rgba(246,232,206,0.78),rgba(246,232,206,0.36)_55%,transparent_84%)] transition-opacity duration-700"
+      />
+      {/* legibility: dark veil behind ivory text in dusk and night beats */}
+      <motion.div
+        style={{ opacity: darkScrim }}
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_76%_56%_at_50%_50%,rgba(12,8,20,0.82),rgba(12,8,20,0.45)_56%,transparent_86%)] transition-opacity duration-700"
+      />
       <motion.div className="pointer-events-none absolute inset-0 bg-[#07060d]" style={{ opacity: dim }} />
     </div>
   );

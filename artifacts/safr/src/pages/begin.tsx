@@ -19,7 +19,7 @@ const LAYOUT: Record<string, { stars: Pt[]; label: Pt; labelAlign?: "start" | "m
       const t = i / 29;
       return [70 + t * 860, 150 - Math.sin(t * Math.PI) * 70 + (i % 3) * 6] as Pt;
     }),
-    label: [500, 54],
+    label: [500, 176],
   },
 };
 // Order around the rotating sky (Baghdad starts in the middle, with neighbours on both sides)
@@ -38,7 +38,7 @@ function statusLabel(st: ChapterStatus, number: number, night: number) {
   return d === 1 ? "Opens tomorrow" : `Opens in ${d} nights`;
 }
 
-function Constellation({ j, selected, dimmed, onSelect }: { j: Journey; selected: boolean; dimmed: boolean; onSelect: () => void }) {
+function Constellation({ j, selected, dimmed, onSelect, hideLabel = false }: { j: Journey; selected: boolean; dimmed: boolean; onSelect: () => void; hideLabel?: boolean }) {
   const p = useProgress();
   const L = LAYOUT[j.id];
   if (!L) return null;
@@ -127,25 +127,29 @@ function Constellation({ j, selected, dimmed, onSelect }: { j: Journey; selected
         );
       })()}
 
-      <text x={L.label[0]} y={L.label[1]} textAnchor={L.labelAlign ?? "middle"} fill={IVORY} fillOpacity={playable ? 0.95 : 0.6}
-        fontSize={playable ? 30 : 19} fontFamily="Newsreader, serif">
-        {j.title}
-      </text>
-      {!playable && (
-        <text x={L.label[0]} y={L.label[1] + 20} textAnchor="middle" fill={GOLD} fillOpacity="0.75" fontSize="13" fontFamily="Newsreader, serif" fontStyle="italic">
-          arriving on a later night
-        </text>
+      {!hideLabel && (
+        <>
+          <text x={L.label[0]} y={L.label[1]} textAnchor={L.labelAlign ?? "middle"} fill={IVORY} fillOpacity={playable ? 0.95 : 0.6}
+            fontSize={playable ? 30 : 19} fontFamily="Newsreader, serif">
+            {j.title}
+          </text>
+          {!playable && (
+            <text x={L.label[0]} y={L.label[1] + 20} textAnchor="middle" fill={GOLD} fillOpacity="0.75" fontSize="13" fontFamily="Newsreader, serif" fontStyle="italic">
+              arriving on a later night
+            </text>
+          )}
+        </>
       )}
     </motion.g>
   );
 }
 
-/** Bounding box of a constellation (stars + label), for fitting it into the rotating sky. */
+/** Bounding box of a constellation's stars (without label), for fitting it into the rotating sky. */
 function boxOf(id: string) {
   const L = LAYOUT[id];
-  const xs = [...L.stars.map((s) => s[0]), L.label[0] - 90, L.label[0] + 90];
-  const ys = [...L.stars.map((s) => s[1]), L.label[1] + 22];
-  const minX = Math.min(...xs) - 50, maxX = Math.max(...xs) + 60, minY = Math.min(...ys) - 70, maxY = Math.max(...ys) + 20;
+  const xs = L.stars.map((s) => s[0]);
+  const ys = L.stars.map((s) => s[1]);
+  const minX = Math.min(...xs) - 55, maxX = Math.max(...xs) + 65, minY = Math.min(...ys) - 45, maxY = Math.max(...ys) + (id === "baghdad-950" ? 75 : 30);
   return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: maxX - minX, h: maxY - minY };
 }
 
@@ -160,7 +164,7 @@ function RotatingSky({ index, onIndex }: { index: number; onIndex: (i: number) =
   const list = skyJourneys();
   const n = list.length;
   return (
-    <div className="relative" data-testid="sky-rotating">
+    <div className="relative mx-auto w-full max-w-[680px]" data-testid="sky-rotating">
       <motion.div
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
@@ -171,17 +175,19 @@ function RotatingSky({ index, onIndex }: { index: number; onIndex: (i: number) =
         }}
         className="touch-pan-y cursor-grab active:cursor-grabbing"
       >
-        <svg viewBox={`${-W / 2} ${-H / 2} ${W} ${H}`} className="h-auto w-full" data-testid="sky-map">
+        <svg viewBox={`${-W / 2} ${-H / 2} ${W} ${H}`} className="h-auto w-full overflow-visible" data-testid="sky-map">
           {/* faint orbit the constellations travel along */}
           <circle cx="0" cy={R - 20} r={R} fill="none" stroke={GOLD} strokeOpacity="0.12" strokeDasharray="2 6" />
           {list.map((j, i) => {
             const b = boxOf(j.id);
-            const fit = j.id === "ramadan-route" ? Math.min(400 / b.w, 260 / b.h) : Math.min(270 / b.w, 240 / b.h);
+            const fit = j.id === "ramadan-route" ? Math.min(370 / b.w, 170 / b.h) : Math.min(260 / b.w, 190 / b.h);
             const off = i - index;
             const a = (off * STEP * Math.PI) / 180;
             const x = R * Math.sin(a);
             const y = R - 20 - R * Math.cos(a) + -20;
             const focus = off === 0;
+            const playable = j.status === "playable";
+            const labelY = Math.max(58, (b.h * fit) / 2 + 24);
             return (
               <motion.g
                 key={j.id}
@@ -191,8 +197,18 @@ function RotatingSky({ index, onIndex }: { index: number; onIndex: (i: number) =
                 style={{ pointerEvents: Math.abs(off) > 1 ? "none" : "auto" }}
               >
                 <g transform={`scale(${fit}) translate(${-b.cx} ${-b.cy})`}>
-                  <Constellation j={j} selected={focus} dimmed={false} onSelect={() => onIndex(i)} />
+                  <Constellation j={j} selected={focus} dimmed={false} onSelect={() => onIndex(i)} hideLabel />
                 </g>
+                <text x={0} y={labelY} textAnchor="middle" fill={IVORY} fillOpacity={playable ? 0.95 : 0.78}
+                  fontSize={playable ? 22 : 19} fontFamily="Newsreader, serif" className="cursor-pointer" onClick={() => onIndex(i)}>
+                  {j.title}
+                </text>
+                {!playable && (
+                  <text x={0} y={labelY + 20} textAnchor="middle" fill={GOLD} fillOpacity="0.8"
+                    fontSize="13" fontFamily="Newsreader, serif" fontStyle="italic" className="cursor-pointer" onClick={() => onIndex(i)}>
+                    arriving on a later night
+                  </text>
+                )}
               </motion.g>
             );
           })}
@@ -220,17 +236,6 @@ function RotatingSky({ index, onIndex }: { index: number; onIndex: (i: number) =
   );
 }
 
-function useIsWide() {
-  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
-  useEffect(() => {
-    const m = window.matchMedia("(min-width: 1024px)");
-    const on = () => setWide(m.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return wide;
-}
-
 function starPoints(R: number, r: number) {
   return Array.from({ length: 16 }, (_, i) => {
     const a = -Math.PI / 2 + (i * Math.PI) / 8;
@@ -245,7 +250,7 @@ function Panel({ j }: { j: Journey }) {
   if (j.status !== "playable") {
     return (
       <div data-testid={`panel-${j.id}`}>
-        <p className="font-serif text-sm italic text-[#e7c27c]">{j.kind === "route" ? "Seasonal route" : j.kind === "storytime" ? "Story Time" : "Journey"} · {j.era}</p>
+        <p className="font-serif text-sm italic text-[#e7c27c]">{[j.kind === "route" ? "Seasonal route" : j.kind === "storytime" ? "Story Time" : "Journey", j.era].filter((v, i, arr) => arr.indexOf(v) === i).join(" · ")}</p>
         <h2 className="mt-1 text-4xl leading-tight">{j.title}</h2>
         <p className="mt-2 font-serif text-lg italic opacity-85">{j.subtitle}</p>
         <p className="mt-5 text-sm leading-relaxed opacity-85">{j.teaser}</p>
@@ -341,8 +346,16 @@ export default function BeginPage() {
   const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const [selectedId, setSelectedId] = useState<string>(params.get("j") ?? "baghdad-950");
   const selected = useMemo(() => journeys.find((j) => j.id === selectedId) ?? journeys[0], [selectedId]);
-  const wide = useIsWide();
   const index = Math.max(0, skyJourneys().findIndex((j) => j.id === selected.id));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const list = skyJourneys();
+      if (e.key === "ArrowRight") setSelectedId(list[Math.min(list.length - 1, index + 1)].id);
+      if (e.key === "ArrowLeft") setSelectedId(list[Math.max(0, index - 1)].id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index]);
 
   return (
     <div className="relative min-h-[100svh] overflow-hidden text-[#f7efe0]" style={{ background: "radial-gradient(ellipse at 50% 120%, #3a2f5c 0%, #171a34 45%, #0b0d1e 100%)" }}>
@@ -360,15 +373,7 @@ export default function BeginPage() {
       </div>
 
       <div className="relative z-10 mx-auto grid max-w-7xl gap-6 px-2 pb-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center">
-        {wide ? (
-          <svg viewBox="0 0 1000 620" className="h-auto w-full" data-testid="sky-map">
-            {journeys.map((j) => (
-              <Constellation key={j.id} j={j} selected={j.id === selected.id} dimmed={j.id !== selected.id} onSelect={() => setSelectedId(j.id)} />
-            ))}
-          </svg>
-        ) : (
-          <RotatingSky index={index} onIndex={(i) => setSelectedId(skyJourneys()[i].id)} />
-        )}
+        <RotatingSky index={index} onIndex={(i) => setSelectedId(skyJourneys()[i].id)} />
 
         <AnimatePresence mode="wait">
           <motion.aside
@@ -385,7 +390,7 @@ export default function BeginPage() {
       </div>
 
       <p className="relative z-10 pb-8 text-center text-xs opacity-55">
-        <span className="lg:hidden">Swipe to turn the sky. </span><span className="hidden lg:inline">Tap a constellation to see its nights. </span>The forks beneath each star are that night's two doorways.
+        <span className="lg:hidden">Swipe to turn the sky. </span><span className="hidden lg:inline">Drag, use the arrows, or press ← → to turn the sky. </span>The forks beneath each star are that night's two doorways.
       </p>
     </div>
   );

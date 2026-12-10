@@ -144,6 +144,10 @@ export default function TablePage() {
               <p className="mx-auto mt-2 max-w-sm text-sm text-[hsl(var(--date)/0.8)]">
                 {status === "gold" ? "Your photo turned this stamp to gold." : "Cooked tonight's dish? Add a photo and the stamp turns gold."}
               </p>
+              <Link href={`/safarnama?tab=${cp.photo ? "wall" : "stamps"}`} data-testid="link-see-safarnama"
+                className="mt-5 inline-flex items-center gap-2 border border-[hsl(var(--ink)/0.5)] px-4 py-2.5 text-sm transition-colors hover:border-[hsl(var(--ink))] hover:bg-[hsl(var(--vellum)/0.6)]">
+                See it in your Safarnama <Glyph name="arrow" size={16} />
+              </Link>
               {cp.photo && (
                 <>
                   <img src={cp.photo} alt="Your dish" data-testid="img-dish-photo" className="mx-auto mt-6 max-h-64 border-[6px] border-white object-cover shadow-[0_18px_40px_-24px_rgba(20,12,8,0.5)]" />

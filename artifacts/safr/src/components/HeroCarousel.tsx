@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Journey } from "@content/journeys";
@@ -117,6 +117,7 @@ export function HeroCarousel({ firstJourney }: { firstJourney?: Journey }) {
 
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (paused) return;
@@ -139,7 +140,25 @@ export function HeroCarousel({ firstJourney }: { firstJourney?: Journey }) {
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
-      className="relative h-[86svh] min-h-[580px] overflow-hidden"
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        touchStart.current = { x: t.clientX, y: t.clientY };
+        setPaused(true);
+      }}
+      onTouchEnd={(e) => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        setPaused(false);
+        if (!start) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          if (dx < 0) next();
+          else prev();
+        }
+      }}
+      className="relative h-[86svh] min-h-[580px] touch-pan-y overflow-hidden"
     >
       {/* Crossfading sky layers so dusk melts smoothly between slides */}
       {slides.map((s, i) => (

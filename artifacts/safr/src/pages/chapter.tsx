@@ -25,7 +25,7 @@ import { asset, chapterStatus } from "@/lib/unlock";
 import { CROPS, DEFAULT_SCENE, SCENES, cropStyle, type Closeup } from "@/lib/scenes";
 import { playAdhan, playAmbient, stopAmbient, useSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
-import { useStepScroll } from "@/lib/stepScroll";
+import { lastSnapPos } from "@/lib/stepScroll";
 import NotFound from "./not-found";
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
@@ -56,7 +56,7 @@ function useNarration(text: string) {
 /** One moment of the story, fading up as it scrolls into view. */
 function Beat({ children, className, tall = false }: { children: ReactNode; className?: string; tall?: boolean }) {
   return (
-    <section data-snap="center" className={cn("relative flex snap-center snap-always items-center justify-center px-6", tall ? "min-h-[100svh]" : "min-h-[82svh]", className)}>
+    <section data-snap="center" className={cn("relative flex snap-center items-center justify-center px-6", tall ? "min-h-[100svh]" : "min-h-[82svh]", className)}>
       <motion.div
         initial={{ opacity: 0, y: 28 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -78,7 +78,7 @@ function CloseupBeat({ shot }: { shot: Closeup }) {
   const scale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [1.22, 1]);
   const y = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [40, -40]);
   return (
-    <section ref={ref} data-snap="center" className="relative flex min-h-[100svh] snap-center snap-always items-center justify-center px-6">
+    <section ref={ref} data-snap="center" className="relative flex min-h-[100svh] snap-center items-center justify-center px-6">
       <motion.div style={{ y }} className="relative aspect-[100/140] w-[min(72vw,380px,44svh)]">
         <div className="arch absolute inset-0 overflow-hidden">
           <motion.div
@@ -108,6 +108,18 @@ export default function ChapterPage() {
   const tableRef = useRef<HTMLElement>(null);
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [opening, setOpening] = useState<{ rect: DOMRect; crop: keyof typeof CROPS; grade?: string } | null>(null);
+  const [immersive, setImmersive] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key.toLowerCase() === "h") setImmersive((v) => !v);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const scene = (found && SCENES[found.chapter.id]) || DEFAULT_SCENE;
   const { scrollYProgress } = useScroll({ target: storyRef, offset: ["start start", "end end"] });
@@ -142,15 +154,36 @@ export default function ChapterPage() {
     return () => ro.disconnect();
   }, [found?.chapter.id, cp.choiceId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Story mode snaps from moment to moment instead of free scrolling.
-  useStepScroll(storyRef, !!found);
-  // ...but only inside the story. Everything after it sits in one tall snap area,
-  // which browsers scroll through freely (touch included).
+  // Only enable CSS scroll-snap while inside the story; turn it off completely
+  // once scrolled into Reflection / Codex / Tonight's Table so mobile never snaps back up.
+  // Cache the story's last snap position on layout changes so scroll never forces reflow.
   useEffect(() => {
     const html = document.documentElement;
-    html.classList.add("story-snap");
-    return () => html.classList.remove("story-snap");
-  }, []);
+    let lastPos = Infinity;
+    let active: boolean | null = null;
+    const measure = () => {
+      lastPos = lastSnapPos(storyRef.current);
+      sync();
+    };
+    const sync = () => {
+      const inStory = window.scrollY <= lastPos + 24;
+      if (inStory !== active) {
+        active = inStory;
+        html.classList.toggle("story-snap", inStory);
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (storyRef.current) ro.observe(storyRef.current);
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", measure);
+      html.classList.remove("story-snap");
+    };
+  }, [found?.chapter.id, cp.choiceId]);
 
   // Opening a chapter begins its journey (its Night I is today) if it hasn't begun yet.
   useEffect(() => {
@@ -226,8 +259,8 @@ export default function ChapterPage() {
 
   return (
     <article>
-      <StoryProgress markers={markers} words={words} />
-      <Basket collect={scene.collect} gathered={gathered} />
+      <StoryProgress markers={markers} words={words} hidden={immersive} />
+      <Basket collect={scene.collect} gathered={gathered} hidden={immersive} />
 
       {/* Walking through a doorway: the arch grows to fill the screen */}
       <AnimatePresence>
@@ -247,7 +280,13 @@ export default function ChapterPage() {
       </AnimatePresence>
 
       {/* Floating controls */}
-      <div className="fixed inset-x-0 top-[3px] z-40 flex items-center justify-between px-4 py-3 sm:px-6">
+      <div
+        className={cn(
+          "fixed inset-x-0 top-[3px] z-40 flex items-center justify-between px-4 py-3 transition-all duration-500 sm:px-6",
+          immersive ? "pointer-events-none -translate-y-2 opacity-0" : "translate-y-0 opacity-100",
+        )}
+        aria-hidden={immersive}
+      >
         <Link href={`/journey/${journey.id}`} data-testid="link-back-journey"
           className="inline-flex items-center gap-2 bg-[rgba(12,9,16,0.35)] px-3 py-2 text-sm text-[#f7efe0] backdrop-blur-sm transition-colors hover:bg-[rgba(12,9,16,0.55)]">
           <Glyph name="back" size={16} /> {journey.title}
@@ -256,18 +295,58 @@ export default function ChapterPage() {
           {narration.supported && (
             <button data-testid={narration.state === "playing" ? "button-listen-pause" : "button-listen"}
               onClick={narration.state === "playing" ? narration.pause : narration.play}
-              className="inline-flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-white/10">
+              className="inline-flex cursor-pointer items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-white/10">
               <Glyph name={narration.state === "playing" ? "pause" : "read"} size={16} />
               <span className="hidden sm:inline">{narration.state === "playing" ? "Pause" : narration.state === "paused" ? "Resume" : "Read aloud"}</span>
             </button>
           )}
           <DemoControl variant="dark" />
           <button data-testid="button-sound" onClick={() => setSound(!sound)} aria-label={sound ? "Mute" : "Sound on"}
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-white/10">
+            className="inline-flex cursor-pointer items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-white/10">
             <Glyph name={sound ? "sound-on" : "sound-off"} size={16} />
+          </button>
+          <button
+            type="button"
+            data-testid="button-hide-ui"
+            onClick={() => setImmersive(true)}
+            aria-label="Hide controls for immersive reading"
+            title="Hide controls (H)"
+            className="inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-sm hover:bg-white/10"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+              <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+              <line x1="2" y1="2" x2="22" y2="22" />
+            </svg>
+            <span className="hidden sm:inline">Hide UI</span>
           </button>
         </div>
       </div>
+
+      {/* Quiet reveal button when UI is hidden */}
+      <AnimatePresence>
+        {immersive && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.55 }}
+            whileHover={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
+            onClick={() => setImmersive(false)}
+            data-testid="button-show-ui"
+            aria-label="Show story controls"
+            title="Show controls (H)"
+            className="fixed right-4 top-3 z-50 inline-flex cursor-pointer items-center gap-1.5 bg-[rgba(12,9,16,0.45)] px-3 py-2 text-xs text-[#f7efe0] backdrop-blur-sm sm:right-6"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span className="hidden sm:inline">Show UI</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* The cinematic scroll */}
       <motion.div ref={storyRef} className="relative bg-[#120f1c]" style={{ ["--story-ink" as string]: ink.color, ["--story-shadow" as string]: ink.shadow }}>
@@ -300,7 +379,7 @@ export default function ChapterPage() {
           <div data-testid="text-story">{storyBeats}</div>
 
           {/* The choice: two doorways */}
-          <section ref={choiceRef} data-snap="center" data-testid="card-choice" className="relative flex min-h-[100svh] snap-center snap-always flex-col items-center justify-center px-6 py-16 text-center transition-colors duration-700 [color:var(--story-ink)] [text-shadow:var(--story-shadow)]">
+          <section ref={choiceRef} data-snap="center" data-testid="card-choice" className="relative flex min-h-[100svh] snap-center flex-col items-center justify-center px-6 py-16 text-center transition-colors duration-700 [color:var(--story-ink)] [text-shadow:var(--story-shadow)]">
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 0.8 }} viewport={{ amount: 0.6 }} transition={{ duration: 1 }} className="font-serif text-lg italic">
               Two doorways
             </motion.p>
@@ -381,7 +460,7 @@ export default function ChapterPage() {
 
       {/* After the story (only once you've walked through a doorway) */}
       {option && (
-      <div className="snap-start bg-[hsl(var(--background))] px-4 pb-24 pt-20 sm:px-6">
+      <div className="bg-[hsl(var(--background))] px-4 pb-24 pt-20 sm:px-6">
         <div className="mx-auto max-w-3xl space-y-24">
           <ReflectionCard reflection={chapter.reflection} />
 

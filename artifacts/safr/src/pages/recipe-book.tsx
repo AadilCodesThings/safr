@@ -100,10 +100,10 @@ export default function RecipeBookPage() {
         </p>
       </header>
 
-      <div className="mt-12 flex gap-7 overflow-x-auto whitespace-nowrap border-b border-[hsl(var(--gold)/0.4)] px-2 sm:justify-center" role="tablist">
+      <div className="mt-12 flex gap-7 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-[hsl(var(--gold)/0.4)] px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center" role="tablist">
         {(["All", ...COURSES] as const).map((c) => (
           <button key={c} role="tab" aria-selected={course === c} data-testid={`tab-course-${c}`} onClick={() => setCourse(c)}
-            className={cn("-mb-px border-b px-1 pb-3 font-serif text-lg transition-colors", course === c ? "border-[hsl(var(--ink))] text-[hsl(var(--ink))]" : "border-transparent text-[hsl(var(--date)/0.65)] hover:text-[hsl(var(--ink))]")}>
+            className={cn("cursor-pointer border-b-2 px-1 pb-3 font-serif text-lg transition-colors", course === c ? "border-[hsl(var(--ink))] text-[hsl(var(--ink))]" : "border-transparent text-[hsl(var(--date)/0.65)] hover:text-[hsl(var(--ink))]")}>
             {c}
           </button>
         ))}
