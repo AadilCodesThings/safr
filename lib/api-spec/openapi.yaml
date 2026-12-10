@@ -1,0 +1,156 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Safr API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: reflections
+    description: Quran Foundation API proxy (placeholder until API keys are added)
+  - name: giving
+    description: LaunchGood API proxy (placeholder until API keys are added)
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /verse/{key}:
+    get:
+      operationId: getVerse
+      tags: [reflections]
+      summary: Get Quran verse by key
+      description: Returns verse metadata and placeholder status until Quran Foundation API credentials are configured
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: Verse key in surah:ayah format (e.g. 2:183)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verse payload or placeholder response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerseResponse"
+        "400":
+          description: Invalid verse key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /campaigns:
+    get:
+      operationId: searchCampaigns
+      tags: [giving]
+      summary: Search LaunchGood iftar campaigns
+      description: Returns LaunchGood iftar campaigns or static fallback until LaunchGood API credentials are configured
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search query for regional iftar campaigns
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Campaign search response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignSearchResponse"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    VerseResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        status:
+          type: string
+          enum: [live, placeholder]
+        arabicText:
+          type: ["string", "null"]
+        translation:
+          type: ["string", "null"]
+        translator:
+          type: ["string", "null"]
+        note:
+          type: string
+      required:
+        - key
+        - status
+        - arabicText
+        - translation
+        - translator
+        - note
+    Campaign:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        organization:
+          type: string
+        url:
+          type: string
+        region:
+          type: string
+      required:
+        - id
+        - title
+        - organization
+        - url
+        - region
+    CampaignSearchResponse:
+      type: object
+      properties:
+        query:
+          type: string
+        status:
+          type: string
+          enum: [live, placeholder]
+        campaigns:
+          type: array
+          items:
+            $ref: "#/components/schemas/Campaign"
+        fallbackUrl:
+          type: string
+        note:
+          type: string
+      required:
+        - query
+        - status
+        - campaigns
+        - fallbackUrl
+        - note
