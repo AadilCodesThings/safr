@@ -50,7 +50,8 @@
 | **Chapter** | One day's story + one choice + one reflection + one dish. |
 | **Route** | A seasonal trail that strings stops across the map (e.g. 30-night Ramadan Route, Dhul Hijjah caravan route). _Post-MVP._ |
 | **Story Time** | Kid-focused journeys: shorter, read-aloud, simple recipes. _Post-MVP._ |
-| **Safarnama** | The user's passport-cookbook. Holds stamps, souvenirs, unlocked recipes, cooked-dish photos. (*Safarnama* = Persian/Urdu for "travel account".) |
+| **Codex** | Short, sourced history cards collected as you read (inspired by game codex entries). Some only unlock on a specific choice path. |
+| **Safarnama** | The user's passport-cookbook. Holds stamps, souvenirs, unlocked recipes, codex cards, cooked-dish photos. (*Safarnama* = Persian/Urdu for "travel account".) |
 | **Ink stamp** | Earned by completing a chapter. |
 | **Gold stamp** | Earned by uploading a photo of the dish you cooked. |
 | **Souvenir** | A small collectible earned from the choice you made in a chapter. |
@@ -68,7 +69,7 @@ Each chapter is a vertical flow:
    - **Rule: choices change the *viewpoint*, never *what happened*.** A choice swaps one scene and awards a different souvenir. History stays fixed.
 4. **Reflection**: a Quran verse (or hadith) tied to the chapter's theme.
    - Verse references are **hand-picked by us** in the content file. Text and translation are **fetched from the Quran Foundation API** so they're scholar-reviewed.
-5. **"What we know / What we imagined"**: a panel separating sourced facts from storytelling, with the source named. This is the credibility layer.
+5. **Codex cards + "What we imagined"**: sourced history cards unlock as you read (collected in the Safarnama); a short note at the end lists what was invented. This is the credibility layer.
 6. **Today's dish**: recipe card (ingredients, steps, time, serves, kid-friendly steps flagged).
 7. **Get the ingredients**: ingredient list with "order nearby" links.
 8. **Stamp it**: complete the chapter → ink stamp lands in the Safarnama. Optional: upload a photo of your dish → stamp turns gold.
@@ -148,63 +149,19 @@ Each chapter is a vertical flow:
 
 ## 8. Content schema
 
-```ts
-type Journey = {
-  id: string;                 // "baghdad-950"
-  title: string;              // "Baghdad, 950"
-  subtitle: string;           // "City of Peace under the Abbasids"
-  era: string;                // "10th century CE"
-  region: string;             // "Iraq"
-  status: "playable" | "locked";
-  kind: "journey" | "storytime" | "route";
-  cover: string;              // image path
-  chapters: Chapter[];
-  fullMenu: string[];         // dish ids that make up the unlocked iftar menu
-  giving: { label: string; query: string; fallbackUrl: string }; // LaunchGood
-  sources: Source[];
-};
+**Source of truth: `/content/journeys.ts`.** It defines the types (Journey, Chapter, CodexEntry, Dish, Source, Souvenir) and holds all content. Don't redefine types elsewhere; import them.
 
-type Chapter = {
-  id: string;
-  number: number;
-  title: string;
-  story: string[];            // paragraphs (markdown ok)
-  choice: {
-    prompt: string;
-    options: {
-      id: string;
-      label: string;
-      scene: string[];        // the swapped scene paragraphs
-      souvenir: { id: string; name: string; description: string; icon: string };
-    }[];
-  };
-  reflection: {
-    type: "verse" | "hadith";
-    ref: string;              // verse key like "2:183" (fetched from Quran Foundation API)
-    framing: string;          // our 1–2 lines on why it fits this chapter
-  };
-  knowVsImagined: { know: string[]; imagined: string[]; sourceIds: string[] };
-  dishId: string;
-};
+Key conventions (also documented at the top of journeys.ts):
+- Inline glossary terms are written `{{word|meaning}}` inside story text. Render `word` as tappable; show `meaning` on tap.
+- **Codex entries** replace a plain "What we know" list. Each is a short, sourced card. `unlock: "all"` unlocks on any path; `unlock: "<optionId>"` only unlocks if the user picked that choice.
+- Codex entries with `verified: false` still need fact-checking. Show a subtle dev-only badge on them.
+- Each chapter has an `imagined` list, shown as a small honest note at the end.
+- `closingGift` (e.g. Nur's Letter) is an in-story object that becomes a Safarnama page.
+- Quran text is never stored; only verse keys.
 
-type Dish = {
-  id: string;
-  name: string;
-  nameArabic?: string;
-  description: string;
-  historicalNote: string;     // what the source says
-  thenAndNow?: string;        // e.g. harees is still a Ramadan staple today
-  serves: number;
-  timeMinutes: number;
-  ingredients: { item: string; amount: string; searchTerm: string; substitute?: string }[];
-  steps: { text: string; kidFriendly?: boolean }[];
-  sourceIds: string[];
-};
-
-type Source = { id: string; title: string; author?: string; note?: string };
-```
-
----
+### Safarnama tabs
+- **Stamps** (ink / gold), **Recipes** (unlocked dishes + your photos), **Codex** (collected cards, grouped by journey, with locked slots for path-specific cards), **Souvenirs**.
+- The Baghdad journey's Safarnama opens with **Nur's Letter** once Chapter 3 is done.
 
 ## 9. First journey: Baghdad, ~950 CE (DRAFT, EVERYTHING MARKED [VERIFY])
 

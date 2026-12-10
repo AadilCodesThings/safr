@@ -22,14 +22,14 @@ See `SAFR.md` at the project root for the full product specification, content ro
 ## Where things live
 
 - `SAFR.md` — full master context and buildathon spec
-- `content/journeys.ts` — static journey, chapter, dish, and source data (`Journey`, `Chapter`, `Dish`, `Source`)
+- `content/journeys.ts` — single source of truth for types (`Journey`, `Chapter`, `CodexEntry`, `Dish`, `Source`, `Souvenir`) and final journey, chapter, codex, dish, and source content for Baghdad, 950 plus locked teasers
 - `artifacts/safr/` — React + Vite frontend (pages: Home, Journey, Chapter, Safarnama, JourneyComplete; guest progress in `localStorage`; nightly unlock + `?demo=1` demo control)
 - `artifacts/api-server/src/routes/` — Express routes (`/api/healthz`, `/api/verse/:key`, `/api/campaigns`)
 - `lib/api-spec/openapi.yaml` — OpenAPI contract for the Express API
 
 ## Architecture decisions
 
-- **Guest mode only (MVP):** Progress, souvenirs, ink/gold stamps, and downscaled dish photos live in `localStorage` wrapped in `try/catch`, with no login wall so judges can jump straight in.
-- **No outside APIs wired in first pass:** `/api/verse/:key` and `/api/campaigns` return structured `status: "placeholder"` responses until Quran Foundation API and LaunchGood API keys are added to Replit Secrets.
-- **Content-first static data:** All journeys, chapters, dishes, and sources live in `content/journeys.ts` and are imported into the frontend via `@content/journeys`.
+- **Guest mode only (MVP):** Progress, souvenirs, ink/gold stamps, collected Codex cards, and downscaled dish photos live in `localStorage` wrapped in `try/catch`, with no login wall so judges can jump straight in.
+- **External API proxies:** `/api/verse/:key` and `/api/campaigns` return structured `status: "placeholder"` responses until Quran Foundation API and LaunchGood API keys are added to Replit Secrets. Quran text is never stored in content files.
+- **Content-first static data:** All final journeys, chapters, inline glossary terms (`{{word|meaning}}`), Codex cards, dishes, and sources live in `content/journeys.ts` and are imported into the frontend via `@content/journeys`.
 - **Gentle gamification:** Nightly unlocks (1 chapter/night) with a visible "Demo: skip to next night" control (also enabled via `?demo=1`); no streaks or guilt mechanics.
