@@ -1,76 +1,89 @@
-import { Baby, Clock, Info, ScrollText, Users } from "lucide-react";
 import { getSourceById, type Dish } from "@content/journeys";
+import { Glyph, Star8 } from "./ornament";
 
-export function RecipeCard({ dish, heading = "Tonight's dish" }: { dish: Dish; heading?: string }) {
-  const namedSources = dish.sourceIds
-    .map((id) => getSourceById(id))
-    .filter((s): s is NonNullable<typeof s> => !!s);
+const mapsUrl = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + " near me")}`;
+const deliveryUrl = (q: string) => `https://www.instacart.com/store/s?k=${encodeURIComponent(q)}`;
+
+/** A recipe laid out like a cookbook page: ingredients beside method. */
+export function RecipeCard({ dish, index, total }: { dish: Dish; index?: number; total?: number }) {
+  const sources = dish.sourceIds.map((id) => getSourceById(id)).filter((s): s is NonNullable<typeof s> => !!s);
+  const hasKidSteps = dish.steps.some((s) => s.kidFriendly);
 
   return (
-    <section data-testid={`card-recipe-${dish.id}`} className="rounded-2xl paper-card p-5 sm:p-7">
-      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--saffron))]">{heading}</p>
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4">
-        <h3 className="text-2xl font-semibold leading-tight sm:text-3xl">{dish.name}</h3>
-        {dish.nameArabic && <p dir="rtl" className="font-arabic text-2xl text-[hsl(var(--lapis))]">{dish.nameArabic}</p>}
+    <section data-testid={`card-recipe-${dish.id}`} className="border-t border-[hsl(var(--ink)/0.85)] pt-8">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          {total && total > 1 && <p className="eyebrow">Dish {index! + 1} of {total}</p>}
+          <h2 className="text-5xl leading-none sm:text-6xl">{dish.name}</h2>
+        </div>
+        {dish.nameArabic && <p dir="rtl" className="font-arabic text-4xl text-[hsl(var(--terracotta))]">{dish.nameArabic}</p>}
       </div>
-      <p className="mt-3 leading-relaxed">{dish.description}</p>
-      <div className="mt-4 flex flex-wrap gap-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--accent))] px-3 py-1">
-          <Users className="h-3.5 w-3.5" /> Serves {dish.serves}
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--accent))] px-3 py-1">
-          <Clock className="h-3.5 w-3.5" /> {dish.time}
-        </span>
-        {dish.kidFriendly && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--saffron)/0.25)] px-3 py-1 text-[hsl(var(--ink))]">
-            <Baby className="h-3.5 w-3.5" /> Family &amp; kid-friendly
-          </span>
-        )}
-      </div>
+      <p className="mt-4 max-w-2xl font-serif text-xl leading-relaxed text-[hsl(var(--date))]">{dish.description}</p>
+      <p className="mt-4 text-sm text-[hsl(var(--date)/0.8)]">
+        Serves {dish.serves} <span className="mx-2 text-[hsl(var(--gold))]">·</span> {dish.time}
+        {hasKidSteps && (<><span className="mx-2 text-[hsl(var(--gold))]">·</span>Little hands can help</>)}
+      </p>
 
       {dish.note && (
-        <div className="mt-5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(42_62%_98%)] p-4">
-          <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[hsl(var(--date))]">
-            <Info className="h-3.5 w-3.5" /> Kitchen note
-          </p>
-          <p className="mt-1.5 text-sm leading-relaxed">{dish.note}</p>
-        </div>
+        <p className="mt-6 max-w-2xl border-l border-[hsl(var(--gold))] pl-4 font-serif text-base italic leading-relaxed text-[hsl(var(--date))]">
+          {dish.note}
+        </p>
       )}
 
-      <h4 className="mt-7 text-lg font-semibold">Method</h4>
-      <ol className="mt-3 space-y-3">
-        {dish.steps.map((s, i) => (
-          <li
-            key={i}
-            data-testid={`text-step-${dish.id}-${i}`}
-            className={`flex gap-4 rounded-xl p-3 ${s.kidFriendly ? "bg-[hsl(var(--saffron)/0.14)]" : ""}`}
-          >
-            <span className="font-display text-2xl leading-none text-[hsl(var(--lapis))]">{i + 1}</span>
-            <div className="text-sm leading-relaxed">
-              {s.text}
-              {s.kidFriendly && (
-                <span className="mt-1.5 flex w-fit items-center gap-1 rounded-full bg-[hsl(var(--saffron))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[hsl(var(--ink))]">
-                  <Baby className="h-3 w-3" /> Little hands can help
-                </span>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      {namedSources.length > 0 && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-dashed border-[hsl(var(--border))] pt-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[hsl(var(--lapis))]">
-            <ScrollText className="h-3 w-3" /> Source
-          </span>
-          {namedSources.map((s) => (
-            <span key={s.id}>
-              <span className="font-medium text-[hsl(var(--date))]">{s.title}</span>
-              {s.author ? ` — ${s.author}` : ""}
-            </span>
-          ))}
+      <div className="mt-10 grid gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div data-testid="list-ingredients">
+          <h3 className="text-2xl">Ingredients</h3>
+          <p className="mt-1 text-xs text-[hsl(var(--date)/0.7)]">Find each one nearby, or have it delivered.</p>
+          <ul className="mt-5 divide-y divide-[hsl(var(--border))]">
+            {dish.ingredients.map((ing, i) => {
+              const q = ing.searchTerm.trim();
+              return (
+                <li key={i} data-testid={`row-ingredient-${i}`} className="py-3">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="text-[0.95rem]">{ing.item}</span>
+                    <span className="shrink-0 font-serif text-[0.95rem] italic text-[hsl(var(--date))]">{ing.amount}</span>
+                  </div>
+                  {ing.substitute && <p className="mt-0.5 text-xs italic text-[hsl(var(--date)/0.7)]">or {ing.substitute.toLowerCase()}</p>}
+                  {q && (
+                    <div className="mt-1.5 flex gap-4 text-xs text-[hsl(var(--lapis))]">
+                      <a data-testid={`link-maps-${i}`} target="_blank" rel="noreferrer" href={mapsUrl(q)} className="inline-flex items-center gap-1 hover:text-[hsl(var(--terracotta))]">
+                        <Glyph name="pin" size={13} /> Nearby
+                      </a>
+                      <a data-testid={`link-delivery-${i}`} target="_blank" rel="noreferrer" href={deliveryUrl(q)} className="inline-flex items-center gap-1 hover:text-[hsl(var(--terracotta))]">
+                        <Glyph name="basket" size={13} /> Deliver
+                      </a>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      )}
+
+        <div>
+          <h3 className="text-2xl">Method</h3>
+          <ol className="mt-5 space-y-6">
+            {dish.steps.map((s, i) => (
+              <li key={i} data-testid={`text-step-${dish.id}-${i}`} className="grid grid-cols-[2.25rem_1fr] gap-3">
+                <span className="font-serif text-3xl italic leading-none text-[hsl(var(--terracotta))]">{i + 1}</span>
+                <div>
+                  <p className="leading-relaxed">{s.text}</p>
+                  {s.kidFriendly && (
+                    <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-[hsl(var(--lapis))]">
+                      <Star8 size={13} filled /> Little hands can help
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {sources.length > 0 && (
+            <p className="mt-8 font-serif text-sm italic text-[hsl(var(--date)/0.75)]">
+              Adapted from {sources.map((s) => s.title).join("; ")}
+            </p>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
