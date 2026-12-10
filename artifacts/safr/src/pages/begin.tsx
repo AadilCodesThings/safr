@@ -213,9 +213,28 @@ function Panel({ j }: { j: Journey }) {
           <button onClick={start} data-testid="button-continue-journey" className="inline-flex items-center gap-2 bg-[#f7efe0] px-5 py-3 text-sm font-medium text-[#1d1715] hover:bg-white">
             Continue · Night {ROMAN[next.chapter.number]} <Glyph name="arrow" size={16} />
           </button>
-        ) : (
-          <p className="text-sm text-[#e7c27c]">Night {ROMAN[next?.chapter.number ?? 0]} opens {next && next.chapter.number - night === 1 ? "tomorrow" : "soon"}. Rest well.</p>
-        )}
+        ) : (() => {
+          const wait = next ? next.chapter.number - night : 1;
+          const last = [...j.chapters].reverse().find((c) => p.chapters[c.id]?.stamped);
+          return (
+            <div data-testid="waiting-next-night">
+              <button disabled aria-disabled="true" data-testid="button-continue-tomorrow"
+                className="inline-flex cursor-not-allowed items-center gap-2 border border-[rgba(247,239,224,0.35)] px-5 py-3 text-sm font-medium text-[rgba(247,239,224,0.6)]">
+                <Star8 size={12} /> Continue the journey {wait <= 1 ? "tomorrow" : `in ${wait} nights`}
+              </button>
+              <p className="mt-3 text-sm text-[#e7c27c]">Night {ROMAN[next?.chapter.number ?? 0]} opens {wait <= 1 ? "tomorrow" : `in ${wait} nights`}. Rest well.</p>
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                {last && (
+                  <Link href={`/journey/${j.id}/chapter/${last.id}`} className="underline decoration-[#e7c27c] underline-offset-4 opacity-90 hover:opacity-100" data-testid="link-revisit-night">
+                    Revisit Night {ROMAN[last.number]}
+                  </Link>
+                )}
+                <Link href="/recipes" className="underline decoration-[#e7c27c] underline-offset-4 opacity-90 hover:opacity-100">Plan tonight's menu</Link>
+                <Link href="/" className="underline decoration-[#e7c27c] underline-offset-4 opacity-90 hover:opacity-100" data-testid="link-back-home-waiting">Back to Safr</Link>
+              </div>
+            </div>
+          );
+        })()}
         <p className="mt-4 text-xs opacity-60">
           {begun ? "Each journey keeps its own nights. You can travel more than one at a time." : "Night I opens the day you begin. A new night opens each evening after."}
         </p>

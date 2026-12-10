@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 
 /**
  * One scroll gesture = one story moment. Touch and keyboard already step through
@@ -6,7 +6,19 @@ import { useEffect } from "react";
  * otherwise snap back after a gentle scroll. Long sections (taller than the screen)
  * are paged through normally before moving on.
  */
-export function useStepScroll(enabled = true) {
+/** Scroll position of the last story moment; below it the page scrolls freely. */
+export function lastSnapPos(region: HTMLElement | null) {
+  if (!region) return Infinity;
+  const els = Array.from(region.querySelectorAll<HTMLElement>("[data-snap]"));
+  if (!els.length) return Infinity;
+  return Math.max(...els.map((el) => {
+    const r = el.getBoundingClientRect();
+    const top = r.top + window.scrollY;
+    return el.dataset.snap === "start" ? top - 80 : el.dataset.snap === "end" ? top + r.height - window.innerHeight : top + r.height / 2 - window.innerHeight / 2;
+  }));
+}
+
+export function useStepScroll(region: RefObject<HTMLElement | null>, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -15,37 +27,46 @@ export function useStepScroll(enabled = true) {
     let gestureUsed = false;
     let lockedUntil = 0;
 
-    const targets = () => Array.from(document.querySelectorAll<HTMLElement>("[data-snap]"));
+    const targets = () => Array.from((region.current ?? document).querySelectorAll<HTMLElement>("[data-snap]"));
+    const regionBottom = () => {
+      const r = region.current?.getBoundingClientRect();
+      return r ? r.bottom + window.scrollY : Infinity;
+    };
     const posOf = (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
       const top = r.top + window.scrollY;
       return el.dataset.snap === "start" ? top - 80 : el.dataset.snap === "end" ? top + r.height - window.innerHeight : top + r.height / 2 - window.innerHeight / 2;
     };
 
-    const go = (dir: 1 | -1) => {
+    /** Move one moment. Returns false when the step should be left to normal scrolling. */
+    const go = (dir: 1 | -1): boolean => {
       const y = window.scrollY;
       const vh = window.innerHeight;
-      // inside a section taller than the screen: page through it first
-      const current = targets().find((el) => {
-        const r = el.getBoundingClientRect();
-        return r.height > vh * 1.05 && r.top < vh * 0.5 && r.bottom > vh * 0.5;
-      });
-      if (current) {
-        const r = current.getBoundingClientRect();
-        if (dir > 0 && r.bottom > vh + 20) return window.scrollTo({ top: y + Math.min(vh * 0.8, r.bottom - vh), behavior: "smooth" });
-        if (dir < 0 && r.top < -20) return window.scrollTo({ top: y + Math.max(-vh * 0.8, r.top - 80), behavior: "smooth" });
-      }
       const ps = targets().map(posOf).sort((a, b) => a - b);
       const next = dir > 0 ? ps.find((p) => p > y + 12) : [...ps].reverse().find((p) => p < y - 12);
-      const max = document.documentElement.scrollHeight - vh;
-      const to = next ?? (dir > 0 ? max : 0);
-      window.scrollTo({ top: Math.max(0, Math.min(max, to)), behavior: "smooth" });
+      if (next === undefined) {
+        if (dir > 0) {
+          // past the last moment: land at the top of what follows the story, then scroll freely
+          const end = regionBottom();
+          if (end > y + 12) {
+            window.scrollTo({ top: end, behavior: "smooth" });
+            return true;
+          }
+        }
+        return false;
+      }
+      window.scrollTo({ top: Math.max(0, next), behavior: "smooth" });
+      return true;
     };
 
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; // pinch-zoom or sideways
       const t = e.target as HTMLElement | null;
       if (t?.closest("[data-free-scroll]")) return; // menus, panels that scroll themselves
+      // below the story (reflection, codex, table): scroll normally,
+      // unless scrolling up from the very top of that area back into the story
+      const last = lastSnapPos(region.current);
+      if (window.scrollY > last + 8 && !(e.deltaY < 0 && window.scrollY < last + window.innerHeight * 0.6)) return;
       e.preventDefault();
       const now = performance.now();
       if (now - lastWheel > 220) {
@@ -56,7 +77,11 @@ export function useStepScroll(enabled = true) {
       if (gestureUsed || now < lockedUntil) return; // ignore trackpad inertia
       acc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
       if (Math.abs(acc) < 24) return;
-      go(acc > 0 ? 1 : -1);
+      if (!go(acc > 0 ? 1 : -1)) {
+        window.scrollBy({ top: acc, behavior: "auto" });
+        acc = 0;
+        return;
+      }
       gestureUsed = true;
       lockedUntil = now + 650;
       acc = 0;
@@ -64,5 +89,5 @@ export function useStepScroll(enabled = true) {
 
     window.addEventListener("wheel", onWheel, { passive: false });
     return () => window.removeEventListener("wheel", onWheel);
-  }, [enabled]);
+  }, [enabled, region]);
 }

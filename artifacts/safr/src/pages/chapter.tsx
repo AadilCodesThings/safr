@@ -143,11 +143,13 @@ export default function ChapterPage() {
   }, [found?.chapter.id, cp.choiceId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Story mode snaps from moment to moment instead of free scrolling.
-  useStepScroll(!!found);
+  useStepScroll(storyRef, !!found);
+  // ...but only inside the story. Everything after it sits in one tall snap area,
+  // which browsers scroll through freely (touch included).
   useEffect(() => {
-    const el = document.documentElement;
-    el.classList.add("story-snap");
-    return () => el.classList.remove("story-snap");
+    const html = document.documentElement;
+    html.classList.add("story-snap");
+    return () => html.classList.remove("story-snap");
   }, []);
 
   // Opening a chapter begins its journey (its Night I is today) if it hasn't begun yet.
@@ -379,11 +381,11 @@ export default function ChapterPage() {
 
       {/* After the story (only once you've walked through a doorway) */}
       {option && (
-      <div className="bg-[hsl(var(--background))] px-4 pb-24 pt-20 sm:px-6">
+      <div className="snap-start bg-[hsl(var(--background))] px-4 pb-24 pt-20 sm:px-6">
         <div className="mx-auto max-w-3xl space-y-24">
-          <div data-snap="start" className="snap-start scroll-mt-20"><ReflectionCard reflection={chapter.reflection} /></div>
+          <ReflectionCard reflection={chapter.reflection} />
 
-          <section data-snap="start" data-testid="panel-codex" className="snap-start scroll-mt-20">
+          <section data-testid="panel-codex">
             <div className="text-center">
               <p className="eyebrow">Codex</p>
               <h2 className="mt-1 text-4xl">Found along the way</h2>
@@ -401,7 +403,7 @@ export default function ChapterPage() {
 
           <ImaginedNote items={chapter.imagined} />
 
-          <section ref={tableRef} data-snap="center" className="snap-center text-center">
+          <section ref={tableRef} className="text-center">
             <Divider className="mx-auto max-w-xs" />
             <p className="mt-10 font-serif text-2xl italic text-[hsl(var(--date))]">The story ends here. The meal begins.</p>
             {(() => {
