@@ -214,13 +214,17 @@ Check each API's docs (from the Build Good portal) for auth details. Keep every 
 
 ---
 
-## 12. Design direction (to refine)
+## 12. Design direction: "modern manuscript"
 
-- Headspace-like calm and structure, but warmer: travel journal, maps, paper, ink, saffron, lapis, date-brown.
-- Stamps should feel tactile (ink texture, gold foil when cooked).
-- Locked tiles should be beautiful, not grey boxes. They sell the vision.
-
----
+- **Chapters are a cinematic scroll** (Alto's Odyssey is the touchstone). The scroll is the clock: the sky moves from afternoon to maghrib (ch1), dusk to lamplit evening (ch2), night to pre-dawn (ch3). Flat SVG silhouette layers (domes, minarets, rooftops, palms, the river) drift in parallax. One story paragraph on screen at a time. Close-up illustrations sit in arch frames.
+- **Story first, then Tonight's Table**: recipe, ingredients and the stamp ceremony live on a separate route after the story.
+- **Islamic art as structure, not decoration**: pointed-arch frames, one 8-point star motif, thin gold hairlines and corner ornaments like manuscript margins, Amiri for Arabic.
+- **Never**: clip-art crescents or lanterns, glitter gold, fake "Arabic-style" Latin fonts, uppercase monospace labels, pill buttons, rounded card stacks, stock icons.
+- **Type**: Newsreader (story, headings), Instrument Sans (UI), Amiri (Arabic).
+- **Palette (Baghdad)**: ivory, ink, lapis, terracotta, matte gold.
+- **Scene config** lives in `artifacts/safr/src/lib/scenes.ts` (sky keyframes, foreground, close-ups, ambient audio, adhan). Content stays in `/content/journeys.ts`.
+- **Audio**: ambient loops + adhan from `public/audio/` (see README there); missing files fail silently.
+- **Images**: AI art must not contain text (generated "Arabic" is gibberish). Crop or regenerate without lettering.
 
 ## 13. Build schedule
 

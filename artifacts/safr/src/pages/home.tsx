@@ -1,85 +1,111 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowRight, BookMarked } from "lucide-react";
 import { journeys } from "@content/journeys";
 import { LockedTile } from "@/components/LockedTile";
 import { StampBadge } from "@/components/StampBadge";
+import { Skyline, Stars } from "@/components/Skyline";
+import { ArchImage, Divider, Glyph } from "@/components/ornament";
 import { useProgress } from "@/lib/progress";
-import { asset, chapterStatus } from "@/lib/unlock";
+import { chapterStatus } from "@/lib/unlock";
+import { CROPS, STATIC_DUSK as K } from "@/lib/scenes";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function Home() {
   const p = useProgress();
   const playable = journeys.filter((j) => j.status === "playable");
   const locked = journeys.filter((j) => j.status === "locked");
+  const first = playable[0];
+
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="pb-8 pt-10 sm:pt-16">
-        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[hsl(var(--date))]">A Ramadan travel journal · for the whole family</p>
-        <h1 className="mt-4 max-w-3xl text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
-          Read in the afternoon.
-          <span className="block italic text-[hsl(var(--lapis))]">Cook it by Maghrib.</span>
-        </h1>
-        <p className="mt-5 max-w-xl text-lg leading-relaxed text-[hsl(var(--date))]">
-          One chapter opens each night. Walk a city from history, choose where you stand, then bring its dish to your own iftar table.
-        </p>
-      </motion.section>
-
-      {playable.map((j) => {
-        const statuses = j.chapters.map((c) => chapterStatus(c, p));
-        return (
-          <motion.div key={j.id} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.7 }}>
-            <Link href={`/journey/${j.id}`} data-testid={`tile-journey-${j.id}`} className="group block overflow-hidden rounded-3xl paper-card md:grid md:grid-cols-[1.3fr_1fr]">
-              <div className="relative aspect-[16/11] overflow-hidden md:aspect-auto">
-                <img src={asset(j.cover)} alt={j.title} className="h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105" />
-                <div className="absolute left-4 top-4 rounded-full bg-[hsl(var(--saffron))] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--ink))]">Open tonight</div>
-              </div>
-              <div className="flex flex-col justify-between gap-6 p-6 sm:p-8">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{j.era} · {j.region}</p>
-                  <h2 className="mt-2 text-4xl font-semibold leading-none sm:text-5xl">{j.title}</h2>
-                  <p className="mt-2 font-display text-lg italic text-[hsl(var(--date))]">{j.subtitle}</p>
-                </div>
-                <div className="flex items-center gap-1">
-                  {j.chapters.map((c, i) => (
-                    <StampBadge key={c.id} size={64} label={c.title} sub={`NIGHT ${c.number}`}
-                      variant={statuses[i] === "gold" ? "gold" : statuses[i] === "ink" ? "ink" : "empty"} />
-                  ))}
-                </div>
-                <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[hsl(var(--lapis))] px-5 py-2.5 text-sm font-medium text-[hsl(var(--primary-foreground))] transition-transform group-hover:translate-x-1">
-                  {statuses.some((s) => s === "ink" || s === "gold") ? "Continue the journey" : "Begin the journey"} <ArrowRight className="h-4 w-4" />
-                </span>
-              </div>
-            </Link>
-          </motion.div>
-        );
-      })}
-
-      <section className="mt-14">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--saffron))]">Further along the road</p>
-            <h2 className="mt-1 text-3xl font-semibold">Coming on later nights</h2>
-          </div>
-        </div>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-[1.15fr_1fr_1fr]">
-          {locked.map((j, i) => (
-            <motion.div key={j.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.1, duration: 0.6 }}>
-              <LockedTile journey={j} />
+    <div>
+      {/* Hero: Baghdad at maghrib */}
+      <section className="relative h-[86svh] min-h-[560px] overflow-hidden" style={{ background: `linear-gradient(to bottom, ${K.top}, ${K.bottom} 80%)` }}>
+        <Stars opacity={0.25} count={40} />
+        <div className="absolute left-[70%] top-[64%] h-[30vmin] w-[30vmin] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40" style={{ background: `radial-gradient(circle, ${K.orb}, transparent 70%)` }} />
+        <div className="absolute left-[70%] top-[64%] h-[9vmin] w-[9vmin] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: K.orb }} />
+        <Skyline className="absolute inset-x-0 bottom-0 h-[58%] w-full" foreground="street" far={K.far} mid={K.mid} near={K.near} lamps={0.7} />
+        <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-start px-4 pt-[12svh] text-[#f7efe0] sm:px-6">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 0.9 }} transition={{ duration: 1.2 }} className="font-serif text-lg italic">
+            A Ramadan journey for the whole family
+          </motion.p>
+          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.3, ease: EASE }}
+            className="mt-3 max-w-3xl text-6xl leading-[0.98] sm:text-8xl">
+            Every iftar is a journey.
+          </motion.h1>
+          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 0.9, y: 0 }} transition={{ delay: 0.3, duration: 1.2, ease: EASE }}
+            className="mt-6 max-w-lg text-lg leading-relaxed">
+            Each night of Ramadan, step into a city from Islamic history. Walk its streets at sunset, then bring its dish to your own table.
+          </motion.p>
+          {first && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6, duration: 1 }} className="mt-9">
+              <Link href={`/journey/${first.id}`} data-testid="link-hero-begin"
+                className="inline-flex items-center gap-3 bg-[#f7efe0] px-6 py-3.5 text-sm font-medium text-[#1d1715] transition-colors hover:bg-white">
+                Begin in {first.title.split(",")[0]} <Glyph name="arrow" size={18} />
+              </Link>
             </motion.div>
-          ))}
+          )}
         </div>
       </section>
 
-      <Link href="/safarnama" data-testid="link-safarnama-cta" className="mt-14 flex items-center justify-between gap-4 rounded-2xl border border-dashed border-[hsl(var(--lapis)/0.4)] p-6 transition-colors hover:bg-[hsl(var(--accent)/0.5)]">
-        <div className="flex items-center gap-4">
-          <BookMarked className="h-8 w-8 text-[hsl(var(--lapis))]" strokeWidth={1.3} />
-          <div>
-            <p className="font-display text-xl font-semibold">Your Safarnama</p>
-            <p className="text-sm text-muted-foreground">Stamps, souvenirs, and the dishes your family has cooked.</p>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* Open tonight */}
+        {playable.map((j) => {
+          const statuses = j.chapters.map((c) => chapterStatus(c, p));
+          const started = statuses.some((s) => s === "ink" || s === "gold");
+          return (
+            <section key={j.id} className="grid items-center gap-14 py-24 md:grid-cols-[5fr_6fr]">
+              <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 1.1, ease: EASE }}>
+                <ArchImage crop={CROPS.baghdad} aspect={1.28} alt={j.title} className="mx-auto aspect-[100/128] w-full max-w-[420px]" />
+              </motion.div>
+              <div>
+                <p className="eyebrow">Open tonight · {j.era}</p>
+                <h2 className="mt-2 text-6xl leading-none sm:text-7xl">{j.title}</h2>
+                <p className="mt-3 font-serif text-2xl italic text-[hsl(var(--date))]">{j.subtitle}</p>
+                {j.guide && (
+                  <p className="mt-6 max-w-md leading-relaxed text-[hsl(var(--date)/0.9)]">
+                    Your guide is <span className="font-serif text-lg italic text-[hsl(var(--terracotta))]">{j.guide.name}</span>, {j.guide.description.charAt(0).toLowerCase() + j.guide.description.slice(1)}
+                  </p>
+                )}
+                <div className="mt-8 flex items-center gap-2">
+                  {j.chapters.map((c, i) => (
+                    <StampBadge key={c.id} size={70} label={c.title} sub={`NIGHT ${c.number}`}
+                      variant={statuses[i] === "gold" ? "gold" : statuses[i] === "ink" ? "ink" : "empty"} />
+                  ))}
+                  <span className="ml-3 font-serif text-sm italic text-[hsl(var(--date)/0.75)]">{j.chapters.length} nights · {j.fullMenu.dishIds.length} dishes</span>
+                </div>
+                <Link href={`/journey/${j.id}`} data-testid={`tile-journey-${j.id}`} className="btn-ink mt-10">
+                  {started ? "Continue the journey" : "Begin the journey"} <Glyph name="arrow" size={18} />
+                </Link>
+              </div>
+            </section>
+          );
+        })}
+
+        <Divider className="mx-auto max-w-md" />
+
+        {/* Later nights */}
+        <section className="py-24">
+          <div className="text-center">
+            <p className="eyebrow">Further along the road</p>
+            <h2 className="mt-1 text-5xl">On later nights</h2>
           </div>
-        </div>
-        <ArrowRight className="h-5 w-5 shrink-0" />
-      </Link>
+          <div className="mt-16 grid gap-16 sm:grid-cols-3 sm:gap-10">
+            {locked.map((j, i) => (
+              <motion.div key={j.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ delay: i * 0.12, duration: 1, ease: EASE }}>
+                <LockedTile journey={j} />
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        <section className="pb-12 text-center">
+          <Divider className="mx-auto max-w-md" />
+          <p className="mt-12 font-serif text-3xl">Your Safarnama</p>
+          <p className="mx-auto mt-2 max-w-md text-[hsl(var(--date)/0.85)]">A passport and cookbook that fills with stamps, souvenirs, history and the dishes your family has cooked.</p>
+          <Link href="/safarnama" data-testid="link-safarnama-cta" className="ink-link mt-6 inline-block font-serif text-xl">Open your Safarnama</Link>
+        </section>
+      </div>
     </div>
   );
 }

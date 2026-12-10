@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { toPng } from "html-to-image";
-import { ArrowLeft, Download, ExternalLink, HandHeart, Check } from "lucide-react";
+import { Corner, Divider, Glyph } from "@/components/ornament";
 import { useSearchCampaigns, getSearchCampaignsQueryKey } from "@workspace/api-client-react";
 import { getDishById, getJourneyById, type Dish } from "@content/journeys";
 import { ShareCard } from "@/components/ShareCard";
@@ -61,37 +61,39 @@ export default function JourneyComplete() {
 
   if (!done) {
     return (
-      <div className="mx-auto max-w-md px-6 py-24 text-center">
-        <h1 className="text-3xl font-semibold">The feast isn't laid yet</h1>
-        <p className="mt-2 text-muted-foreground">Stamp every chapter of {journey.title} to unlock the full iftar menu.</p>
-        <Link href={`/journey/${journey.id}`} className="mt-6 inline-block rounded-full bg-[hsl(var(--lapis))] px-5 py-2 text-sm text-[hsl(var(--primary-foreground))]">Back to the journey</Link>
+      <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 text-center">
+        <h1 className="text-4xl">The feast isn't laid yet</h1>
+        <p className="mt-3 text-[hsl(var(--date))]">Stamp every night of {journey.title} to unlock the full iftar menu.</p>
+        <Link href={`/journey/${journey.id}`} className="ink-link mt-8 font-serif text-lg">Back to the journey</Link>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
-      <Link href={`/journey/${journey.id}`} className="inline-flex items-center gap-1 text-sm text-[hsl(var(--date))]">
-        <ArrowLeft className="h-4 w-4" /> {journey.title}
-      </Link>
-      <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.25em] text-[hsl(var(--saffron))]">Journey complete · menu unlocked</p>
-      <h1 className="mt-2 text-5xl font-semibold leading-[0.95] sm:text-7xl">
-        {journey.fullMenu.title || `Host a Night in ${city}`}
-      </h1>
+    <div className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
+      <div className="text-center">
+        <Link href={`/journey/${journey.id}`} className="inline-flex items-center gap-2 text-sm text-[hsl(var(--date)/0.8)] hover:text-[hsl(var(--ink))]">
+          <Glyph name="back" size={16} /> {journey.title}
+        </Link>
+        <p className="eyebrow mt-8">The journey is complete · the menu is yours</p>
+        <h1 className="mt-2 text-6xl leading-none sm:text-8xl">{journey.fullMenu.title || `Host a Night in ${city}`}</h1>
+      </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-        <section className="rounded-3xl paper-card p-6 sm:p-8" data-testid="section-menu">
-          <h2 className="text-center font-display text-sm uppercase tracking-[0.3em] text-[hsl(var(--date))]">The Iftar Menu</h2>
-          <div className="rule-dotted mx-auto mt-3 w-40" />
-          <ol className="mt-6 space-y-6">
+      <div className="mt-16 grid items-start gap-14 lg:grid-cols-[6fr_5fr]">
+        <section className="folio px-8 py-14 text-center sm:px-14" data-testid="section-menu">
+          <Corner className="absolute left-5 top-5 text-[hsl(var(--gold))]" />
+          <Corner className="absolute right-5 top-5 text-[hsl(var(--gold))]" flip="x" />
+          <Corner className="absolute bottom-5 left-5 text-[hsl(var(--gold))]" flip="y" />
+          <Corner className="absolute bottom-5 right-5 text-[hsl(var(--gold))]" flip="xy" />
+          <p className="eyebrow">The iftar menu</p>
+          <Divider className="mx-auto mt-4 max-w-[10rem]" />
+          <ol className="mt-8 space-y-9">
             {dishes.map((d, i) => (
-              <li key={d.id} className="text-center" data-testid={`menu-dish-${d.id}`}>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--saffron))]">
-                  {COURSE_LABELS[i] ?? "Course"}
-                </p>
-                <p className="mt-1 font-display text-2xl font-semibold">{d.name}</p>
+              <li key={d.id} data-testid={`menu-dish-${d.id}`}>
+                <p className="text-xs tracking-wide text-[hsl(var(--terracotta))]">{COURSE_LABELS[i] ?? "Course"}</p>
+                <p className="mt-1 font-serif text-3xl">{d.name}</p>
                 {d.nameArabic && <p className="font-arabic text-xl text-[hsl(var(--lapis))]">{d.nameArabic}</p>}
-                <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{d.description}</p>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-[hsl(var(--date)/0.8)]">{d.description}</p>
               </li>
             ))}
           </ol>
@@ -99,78 +101,53 @@ export default function JourneyComplete() {
 
         <section>
           <ShareCard ref={cardRef} journey={journey} dishes={dishes} goldCount={goldCount} />
-          <button
-            data-testid="button-download-share"
-            onClick={download}
-            disabled={exporting}
-            className="mx-auto mt-4 flex items-center gap-2 rounded-full bg-[hsl(var(--lapis))] px-5 py-2.5 text-sm font-medium text-[hsl(var(--primary-foreground))] disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" /> {exporting ? "Preparing..." : "Download as image"}
-          </button>
+          <div className="mt-6 text-center">
+            <button data-testid="button-download-share" onClick={download} disabled={exporting} className="btn-ink">
+              {exporting ? "Preparing…" : "Download to share"}
+            </button>
+          </div>
         </section>
       </div>
 
       {journey.giving && (
-        <section className="mt-10 rounded-3xl bg-[hsl(var(--date))] p-6 text-[hsl(42_60%_94%)] sm:p-8" data-testid="section-giving">
-          <div className="flex items-center gap-3">
-            <HandHeart className="h-6 w-6 text-[hsl(var(--saffron))]" />
-            <h2 className="text-2xl font-semibold">{journey.giving.label}</h2>
-          </div>
-          <p className="mt-2 max-w-xl text-sm opacity-80">
-            You fed your family from {city}'s past. Tonight, someone in {journey.region} is breaking their fast too.
-          </p>
-          <div className="mt-5">
-            {campaigns.isLoading ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {[0, 1].map((i) => (
-                  <div key={i} className="h-20 animate-pulse rounded-xl bg-[hsl(42_60%_94%/0.1)]" />
-                ))}
-              </div>
-            ) : campaigns.isError ? (
-              <button onClick={() => campaigns.refetch()} className="text-sm underline" data-testid="button-campaigns-retry">
-                Campaigns didn't load. Retry
+        <section className="mt-24 bg-[hsl(var(--lapis))] px-8 py-14 text-[#f3ecdf] sm:px-14" data-testid="section-giving">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="font-serif text-lg italic opacity-80">From the past to tonight</p>
+            <h2 className="mt-2 text-4xl leading-tight sm:text-5xl">{journey.giving.label}</h2>
+            <p className="mx-auto mt-4 max-w-xl opacity-85">
+              You fed your family from {city}'s past. Tonight, someone in {journey.region} is breaking their fast too.
+            </p>
+            <div className="mt-10 text-left">
+              {campaigns.isLoading ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {[0, 1].map((i) => <div key={i} className="h-20 animate-pulse bg-white/10" />)}
+                </div>
+              ) : campaigns.isError ? (
+                <button onClick={() => campaigns.refetch()} className="text-sm underline" data-testid="button-campaigns-retry">Campaigns didn't load. Try again</button>
+              ) : Array.isArray(campaigns.data?.campaigns) && campaigns.data.campaigns.length > 0 ? (
+                <ul className="grid gap-4 sm:grid-cols-2">
+                  {campaigns.data.campaigns.map((c: { id: string; url: string; title: string; organization: string; region: string }) => (
+                    <li key={c.id}>
+                      <a href={c.url} target="_blank" rel="noreferrer" data-testid={`link-campaign-${c.id}`} className="block border border-white/25 p-5 transition-colors hover:bg-white/10">
+                        <p className="font-serif text-xl">{c.title}</p>
+                        <p className="mt-1 text-xs opacity-70">{c.organization} · {c.region}</p>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-center text-sm opacity-75">{campaigns.data?.note ?? "Live campaigns will appear here once LaunchGood is connected."}</p>
+              )}
+            </div>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-6">
+              <a href={campaigns.data?.fallbackUrl ?? journey.giving.fallbackUrl} target="_blank" rel="noreferrer" data-testid="link-launchgood"
+                className="inline-flex items-center gap-2 bg-[#f3ecdf] px-6 py-3 text-sm font-medium text-[hsl(var(--ink))] hover:bg-white">
+                Sponsor an iftar on LaunchGood <Glyph name="arrow" size={16} />
+              </a>
+              <button data-testid="button-record-giving" onClick={recordGiving} className="text-sm underline decoration-[#e7c27c] underline-offset-4">
+                {marked ? "Add another giving mark" : "I gave · add a mark to my Safarnama"}
               </button>
-            ) : campaigns.data && campaigns.data.campaigns.length > 0 ? (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {campaigns.data.campaigns.map((c) => (
-                  <li key={c.id}>
-                    <a
-                      href={c.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      data-testid={`link-campaign-${c.id}`}
-                      className="block rounded-xl border border-[hsl(42_60%_94%/0.2)] p-4 transition-colors hover:bg-[hsl(42_60%_94%/0.08)]"
-                    >
-                      <p className="font-semibold">{c.title}</p>
-                      <p className="text-xs opacity-70">{c.organization} · {c.region}</p>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-xl border border-dashed border-[hsl(42_60%_94%/0.3)] p-4 text-sm opacity-80">
-                {campaigns.data?.note ?? "Live campaigns will appear here once LaunchGood is connected."}
-              </p>
-            )}
-          </div>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href={campaigns.data?.fallbackUrl ?? journey.giving.fallbackUrl}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="link-launchgood"
-              className="inline-flex items-center gap-2 rounded-full bg-[hsl(var(--saffron))] px-5 py-2.5 text-sm font-semibold text-[hsl(var(--ink))]"
-            >
-              Browse on LaunchGood <ExternalLink className="h-4 w-4" />
-            </a>
-            <button
-              data-testid="button-record-giving"
-              onClick={recordGiving}
-              className="inline-flex items-center gap-2 rounded-full border border-[hsl(42_60%_94%/0.4)] px-5 py-2.5 text-sm"
-            >
-              {marked ? <Check className="h-4 w-4" /> : <HandHeart className="h-4 w-4" />}{" "}
-              {marked ? "Add another giving mark" : "I gave, add a mark to my Safarnama"}
-            </button>
+            </div>
           </div>
         </section>
       )}

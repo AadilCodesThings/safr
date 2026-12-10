@@ -1,13 +1,23 @@
 import { Link, useParams } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Moon, Sparkles } from "lucide-react";
 import { getDishById, getJourneyById, type Dish } from "@content/journeys";
 import { StampBadge } from "@/components/StampBadge";
+import { Skyline, Stars } from "@/components/Skyline";
+import { ArchImage, Glyph, Star8 } from "@/components/ornament";
 import { useProgress } from "@/lib/progress";
-import { asset, chapterStatus, journeyComplete, nightsAvailable } from "@/lib/unlock";
+import { chapterStatus, journeyComplete, nightsAvailable } from "@/lib/unlock";
+import { CHAPTER_TINT, CROPS, type Crop } from "@/lib/scenes";
+import { cn } from "@/lib/utils";
 import NotFound from "./not-found";
 
-const STATUS_LABEL = { locked: "Opens on night", available: "Open tonight", ink: "Ink-stamped", gold: "Gold-stamped" } as const;
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
+const EASE = [0.22, 1, 0.36, 1] as const;
+const STOP_ART: Record<string, { crop: Crop; grade?: string }> = {
+  "baghdad-1": { crop: CROPS.domes },
+  "baghdad-2": { crop: CROPS.arcade, grade: "dusk-grade" },
+  "baghdad-3": { crop: CROPS.river, grade: "night-grade" },
+};
+const STATUS = { available: "Open tonight", ink: "Pressed in ink", gold: "Gilded", locked: "" } as const;
 
 export default function JourneyPage() {
   const { journeyId } = useParams<{ journeyId: string }>();
@@ -16,70 +26,70 @@ export default function JourneyPage() {
   if (!journey || journey.status !== "playable") return <NotFound />;
   const done = journeyComplete(journey, p);
   const night = nightsAvailable(p);
+  const a = CHAPTER_TINT[journey.chapters[0]?.id];
+  const z = CHAPTER_TINT[journey.chapters[journey.chapters.length - 1]?.id];
+
   return (
     <div>
-      <div className="relative h-[42vh] min-h-[280px] overflow-hidden">
-        <img src={asset(journey.cover)} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--background))] via-[hsl(var(--background)/0.2)] to-transparent" />
-      </div>
-      <div className="relative mx-auto -mt-28 max-w-3xl px-4 sm:px-6">
-        <Link href="/" data-testid="link-back-home" className="inline-flex items-center gap-1 text-sm text-[hsl(var(--date))]">
-          <ArrowLeft className="h-4 w-4" /> All journeys
-        </Link>
-        <h1 className="mt-2 text-5xl font-semibold leading-none sm:text-6xl">{journey.title}</h1>
-        <p className="mt-2 font-display text-xl italic text-[hsl(var(--date))]">{journey.subtitle}</p>
-        {journey.guide && (
-          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[hsl(var(--lapis))]">Your guide · {journey.guide.name}:</span>{" "}
-            {journey.guide.description}
-          </p>
-        )}
+      {/* Header: the evening, from afternoon to night, left to right */}
+      <section className="relative h-[46svh] min-h-[340px] overflow-hidden"
+        style={{ background: a && z ? `linear-gradient(100deg, ${a.bottom} 0%, ${a.top} 30%, #6c4c7b 58%, ${z.top} 100%)` : undefined }}>
+        <div className="absolute inset-y-0 right-0 w-1/2"><Stars opacity={0.8} count={36} /></div>
+        <Skyline className="absolute inset-x-0 bottom-0 h-[40%] w-full" foreground="river" far="#3a2a3c" mid="#24192a" near="#150f1c" lamps={0.85} seed={11} />
+        <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-center px-4 text-[#f7efe0] sm:px-6">
+          <Link href="/" data-testid="link-back-home" className="inline-flex w-fit items-center gap-2 text-sm opacity-85 hover:opacity-100">
+            <Glyph name="back" size={16} /> All journeys
+          </Link>
+          <h1 className="mt-5 text-6xl leading-none [text-shadow:0_1px_20px_rgba(12,8,16,0.4)] sm:text-8xl">{journey.title}</h1>
+          <p className="mt-3 font-serif text-2xl italic opacity-90">{journey.subtitle}</p>
+        </div>
+      </section>
 
-        <ol className="mt-10 space-y-4">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <p className="mx-auto max-w-xl pt-14 text-center font-serif text-xl leading-relaxed text-[hsl(var(--date))]">
+          Three nights, from the last hour before maghrib to the blue before suhur.
+          {journey.guide && <> Your guide is <span className="italic text-[hsl(var(--terracotta))]">{journey.guide.name}</span>.</>}
+        </p>
+
+        {/* The route */}
+        <ol className="relative mt-16 grid gap-16 pb-10 md:grid-cols-3 md:gap-10">
+          <div className="pointer-events-none absolute left-[16.6%] right-[16.6%] top-[34%] hidden border-t border-dashed border-[hsl(var(--gold))] md:block" aria-hidden />
           {journey.chapters.map((c, i) => {
             const st = chapterStatus(c, p);
-            const chapterDishes = c.dishIds
-              .map((id) => getDishById(id))
-              .filter((d): d is Dish => !!d);
-            const dishLabel = chapterDishes.map((d) => d.name).join(" & ");
-            const body = (
-              <div className="flex items-center gap-4 p-4 sm:gap-6 sm:p-5">
-                <div className="shrink-0">
-                  {st === "locked" ? (
-                    <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full border border-dashed border-[hsl(var(--date)/0.35)] text-[hsl(var(--date)/0.6)]">
-                      <Moon className="h-6 w-6" strokeWidth={1.3} />
-                    </div>
-                  ) : (
-                    <StampBadge size={76} label={c.title} sub={`NIGHT ${c.number}`} variant={st === "available" ? "empty" : st} />
+            const dishes = c.dishIds.map((id) => getDishById(id)).filter((d): d is Dish => !!d);
+            const art = STOP_ART[c.id];
+            const isLocked = st === "locked";
+            const inner = (
+              <>
+                <div className="relative mx-auto aspect-[100/130] w-full max-w-[260px]">
+                  {art && (
+                    <ArchImage crop={art.crop} aspect={1.3} className="absolute inset-0"
+                      imgClassName={cn(art.grade, isLocked && "grayscale opacity-60", "transition-transform duration-[1.2s] group-hover:scale-[1.04]")} />
                   )}
+                  <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 bg-[hsl(var(--background))] p-1.5">
+                    {isLocked ? (
+                      <div className="flex h-[64px] w-[64px] items-center justify-center text-[hsl(var(--date)/0.5)]"><Glyph name="lock" size={22} /></div>
+                    ) : (
+                      <StampBadge size={64} label={c.title} sub={`NIGHT ${c.number}`} variant={st === "available" ? "empty" : st} />
+                    )}
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--saffron))]">
-                    Chapter {c.number} · {st === "locked" ? `${STATUS_LABEL.locked} ${c.number}` : STATUS_LABEL[st]}
+                <div className="mt-14 text-center">
+                  <p className="eyebrow">Night {ROMAN[c.number]}</p>
+                  <h3 className="mt-1 text-3xl leading-tight">{c.title}</h3>
+                  {dishes.length > 0 && <p className="mt-2 text-sm text-[hsl(var(--date)/0.85)]">{dishes.map((d) => d.name).join(" & ")}</p>}
+                  <p className={cn("mt-3 font-serif text-sm italic", isLocked ? "text-[hsl(var(--date)/0.6)]" : "text-[hsl(var(--terracotta))]")}>
+                    {isLocked ? `Opens ${c.number - night === 1 ? "tomorrow night" : `in ${c.number - night} nights`}` : STATUS[st]}
                   </p>
-                  <h3 className="mt-1 text-2xl font-semibold leading-tight">{c.title}</h3>
-                  {dishLabel && (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Tonight's {chapterDishes.length > 1 ? "dishes" : "dish"}: {dishLabel}
-                    </p>
-                  )}
                 </div>
-                {st !== "locked" && <ArrowRight className="h-5 w-5 shrink-0 text-[hsl(var(--lapis))]" />}
-              </div>
+              </>
             );
             return (
-              <motion.li key={c.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}>
-                {st === "locked" ? (
-                  <div data-testid={`row-chapter-${c.id}`} className="rounded-2xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--accent)/0.3)]">
-                    {body}
-                    <p className="px-5 pb-4 text-xs italic text-muted-foreground">
-                      Rest tonight. This chapter will be waiting {c.number - night === 1 ? "tomorrow" : `in ${c.number - night} nights`}.
-                    </p>
-                  </div>
+              <motion.li key={c.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.25 }} transition={{ delay: i * 0.12, duration: 1, ease: EASE }} className="relative">
+                {isLocked ? (
+                  <div data-testid={`row-chapter-${c.id}`}>{inner}</div>
                 ) : (
-                  <Link href={`/journey/${journey.id}/chapter/${c.id}`} data-testid={`link-chapter-${c.id}`} className="block rounded-2xl paper-card transition-transform hover:-translate-y-0.5">
-                    {body}
-                  </Link>
+                  <Link href={`/journey/${journey.id}/chapter/${c.id}`} data-testid={`link-chapter-${c.id}`} className="group block">{inner}</Link>
                 )}
               </motion.li>
             );
@@ -87,16 +97,13 @@ export default function JourneyPage() {
         </ol>
 
         {done && (
-          <Link href={`/journey/${journey.id}/complete`} data-testid="link-journey-complete" className="mt-8 flex items-center justify-between gap-4 rounded-2xl gold-foil p-6 text-[hsl(var(--ink))] shadow-lg">
-            <div className="flex items-center gap-3">
-              <Sparkles className="h-6 w-6" />
-              <div>
-                <p className="font-display text-xl font-semibold">Journey complete</p>
-                <p className="text-sm">{journey.fullMenu.title} is unlocked.</p>
-              </div>
-            </div>
-            <ArrowRight className="h-5 w-5" />
-          </Link>
+          <section className="py-16 text-center">
+            <Star8 size={22} className="mx-auto text-[hsl(var(--gold))]" filled />
+            <p className="mt-5 font-serif text-3xl">The journey is complete.</p>
+            <Link href={`/journey/${journey.id}/complete`} data-testid="link-journey-complete" className="btn-ink mt-7">
+              {journey.fullMenu.title} <Glyph name="arrow" size={18} />
+            </Link>
+          </section>
         )}
       </div>
     </div>
