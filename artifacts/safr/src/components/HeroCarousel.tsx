@@ -72,8 +72,8 @@ export function HeroCarousel({ firstJourney }: { firstJourney?: Journey }) {
         seed: 7,
       },
       primary: {
-        label: firstJourney ? `Begin in ${firstJourney.title.split(",")[0]}` : "Begin the journey",
-        href: firstJourney ? `/journey/${firstJourney.id}` : "/",
+        label: "Choose where to begin",
+        href: "/begin",
         testId: "link-hero-begin",
       },
       secondary: {

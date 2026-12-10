@@ -26,6 +26,7 @@ export type Progress = {
   seals?: Seal[];
   story?: MyStory;
   menu?: string[]; // recipe-book keys chosen for "tonight's menu"
+  begun?: Record<string, string>; // journeyId -> ISO date the journey was begun (its Night I)
 };
 
 const KEY = "safr.progress.v1";
@@ -155,4 +156,14 @@ export function addSeal(seal: Omit<Seal, "at">): boolean {
     return { ...p, seals: [...(p.seals ?? []), { ...seal, at: new Date().toISOString() }] };
   });
   return added;
+}
+
+/** Begin a journey today (no-op if it has already begun). Night I of that journey is today. */
+export function beginJourney(journeyId: string) {
+  if (loadProgress().begun?.[journeyId]) return;
+  updateProgress((p) => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return { ...p, begun: { ...(p.begun ?? {}), [journeyId]: d.toISOString() } };
+  });
 }

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
-  const immersive = /^\/journey\/[^/]+\/chapter\/[^/]+\/?$/.test(loc);
+  const immersive = /^\/journey\/[^/]+\/chapter\/[^/]+\/?$/.test(loc) || loc === "/begin";
   const nav = [
     { href: "/", label: "Journeys", short: undefined as string | undefined, active: loc === "/" || loc.startsWith("/journey") },
     { href: "/recipes", label: "Recipe Book", short: "Recipes", active: loc.startsWith("/recipes") },

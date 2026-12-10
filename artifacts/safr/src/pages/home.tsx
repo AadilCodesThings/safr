@@ -6,10 +6,11 @@ import { SafrStories } from "@/components/SafrStories";
 import { SafarnamaBook } from "@/components/SafarnamaBook";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { GiveLink } from "@/components/GiveLink";
+import { ActiveJourneys } from "@/components/ActiveJourneys";
 import { StampBadge } from "@/components/StampBadge";
 import { ArchImage, Divider, Glyph } from "@/components/ornament";
 import { useProgress } from "@/lib/progress";
-import { chapterStatus } from "@/lib/unlock";
+import { chapterStatus, hasBegun } from "@/lib/unlock";
 import { CROPS } from "@/lib/scenes";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -26,6 +27,8 @@ export default function Home() {
       <HeroCarousel firstJourney={first} />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <ActiveJourneys />
+
         {/* Open tonight */}
         {playable.map((j) => {
           const statuses = j.chapters.map((c) => chapterStatus(c, p));
@@ -53,7 +56,7 @@ export default function Home() {
                   ))}
                   <span className="ml-3 font-serif text-sm italic text-[hsl(var(--date)/0.75)]">{j.chapters.length} nights · {j.fullMenu.dishIds.length} dishes</span>
                 </div>
-                <Link href={`/journey/${j.id}`} data-testid={`tile-journey-${j.id}`} className="btn-ink mt-10">
+                <Link href={started || hasBegun(p, j.id) ? `/journey/${j.id}` : `/begin?j=${j.id}`} data-testid={`tile-journey-${j.id}`} className="btn-ink mt-10">
                   {started ? "Continue the journey" : "Begin the journey"} <Glyph name="arrow" size={18} />
                 </Link>
               </div>

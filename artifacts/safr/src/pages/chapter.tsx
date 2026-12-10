@@ -18,13 +18,14 @@ import { SceneBackdrop, useStoryInk } from "@/components/SceneBackdrop";
 import { DemoControl } from "@/components/DemoControl";
 import { ArchOutline, Divider, Glyph, Star8 } from "@/components/ornament";
 import { SouvenirIcon } from "@/components/StampBadge";
-import { basketKey, pathsWalked, updateChapter, useProgress } from "@/lib/progress";
+import { basketKey, beginJourney, loadProgress, pathsWalked, updateChapter, useProgress } from "@/lib/progress";
 import { Basket, StoryProgress, dedupe, type Marker } from "@/components/StoryChrome";
 import type { Collectible } from "@/lib/scenes";
 import { asset, chapterStatus } from "@/lib/unlock";
 import { CROPS, DEFAULT_SCENE, SCENES, cropStyle, type Closeup } from "@/lib/scenes";
 import { playAdhan, playAmbient, stopAmbient, useSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
+import { useStepScroll } from "@/lib/stepScroll";
 import NotFound from "./not-found";
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
@@ -55,7 +56,7 @@ function useNarration(text: string) {
 /** One moment of the story, fading up as it scrolls into view. */
 function Beat({ children, className, tall = false }: { children: ReactNode; className?: string; tall?: boolean }) {
   return (
-    <section className={cn("relative flex items-center justify-center px-6", tall ? "min-h-[100svh]" : "min-h-[82svh]", className)}>
+    <section data-snap="center" className={cn("relative flex snap-center snap-always items-center justify-center px-6", tall ? "min-h-[100svh]" : "min-h-[82svh]", className)}>
       <motion.div
         initial={{ opacity: 0, y: 28 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -77,7 +78,7 @@ function CloseupBeat({ shot }: { shot: Closeup }) {
   const scale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [1.22, 1]);
   const y = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [40, -40]);
   return (
-    <section ref={ref} className="relative flex min-h-[100svh] items-center justify-center px-6">
+    <section ref={ref} data-snap="center" className="relative flex min-h-[100svh] snap-center snap-always items-center justify-center px-6">
       <motion.div style={{ y }} className="relative aspect-[100/140] w-[min(72vw,380px,44svh)]">
         <div className="arch absolute inset-0 overflow-hidden">
           <motion.div
@@ -140,6 +141,19 @@ export default function ChapterPage() {
     ro.observe(document.body);
     return () => ro.disconnect();
   }, [found?.chapter.id, cp.choiceId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Story mode snaps from moment to moment instead of free scrolling.
+  useStepScroll(!!found);
+  useEffect(() => {
+    const el = document.documentElement;
+    el.classList.add("story-snap");
+    return () => el.classList.remove("story-snap");
+  }, []);
+
+  // Opening a chapter begins its journey (its Night I is today) if it hasn't begun yet.
+  useEffect(() => {
+    if (found && chapterStatus(found.chapter, loadProgress()) !== "locked") beginJourney(found.journey.id);
+  }, [found?.journey.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!found) return;
@@ -261,7 +275,7 @@ export default function ChapterPage() {
 
         <div className="relative -mt-[100svh]">
           {/* Title card */}
-          <section className="relative flex min-h-[100svh] flex-col items-center justify-center px-6 text-center [color:var(--story-ink)]">
+          <section data-snap="start" className="relative flex min-h-[100svh] snap-start flex-col items-center justify-center px-6 text-center [color:var(--story-ink)]">
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.4, ease: EASE }}
               className="flex flex-col items-center [text-shadow:var(--story-shadow)]">
               <p className="font-serif text-lg italic opacity-90">Night {ROMAN[chapter.number] ?? chapter.number}</p>
@@ -284,7 +298,7 @@ export default function ChapterPage() {
           <div data-testid="text-story">{storyBeats}</div>
 
           {/* The choice: two doorways */}
-          <section ref={choiceRef} data-testid="card-choice" className="relative flex min-h-[100svh] flex-col items-center justify-center px-6 py-16 text-center transition-colors duration-700 [color:var(--story-ink)] [text-shadow:var(--story-shadow)]">
+          <section ref={choiceRef} data-snap="center" data-testid="card-choice" className="relative flex min-h-[100svh] snap-center snap-always flex-col items-center justify-center px-6 py-16 text-center transition-colors duration-700 [color:var(--story-ink)] [text-shadow:var(--story-shadow)]">
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 0.8 }} viewport={{ amount: 0.6 }} transition={{ duration: 1 }} className="font-serif text-lg italic">
               Two doorways
             </motion.p>
@@ -354,7 +368,7 @@ export default function ChapterPage() {
             </div>
           ) : (
             <div ref={sceneBeatsRef}>
-              <section className="flex min-h-[40svh] items-start justify-center px-6 text-center">
+              <section data-snap="end" className="flex min-h-[40svh] snap-end items-start justify-center px-6 text-center">
                 <p className="story-text text-lg italic opacity-80 [color:var(--story-ink)]">The rest of the night waits behind a doorway.</p>
               </section>
             </div>
@@ -367,9 +381,9 @@ export default function ChapterPage() {
       {option && (
       <div className="bg-[hsl(var(--background))] px-4 pb-24 pt-20 sm:px-6">
         <div className="mx-auto max-w-3xl space-y-24">
-          <ReflectionCard reflection={chapter.reflection} />
+          <div data-snap="start" className="snap-start scroll-mt-20"><ReflectionCard reflection={chapter.reflection} /></div>
 
-          <section data-testid="panel-codex">
+          <section data-snap="start" data-testid="panel-codex" className="snap-start scroll-mt-20">
             <div className="text-center">
               <p className="eyebrow">Codex</p>
               <h2 className="mt-1 text-4xl">Found along the way</h2>
@@ -387,7 +401,7 @@ export default function ChapterPage() {
 
           <ImaginedNote items={chapter.imagined} />
 
-          <section ref={tableRef} className="text-center">
+          <section ref={tableRef} data-snap="center" className="snap-center text-center">
             <Divider className="mx-auto max-w-xs" />
             <p className="mt-10 font-serif text-2xl italic text-[hsl(var(--date))]">The story ends here. The meal begins.</p>
             {(() => {

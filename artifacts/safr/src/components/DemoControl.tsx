@@ -14,7 +14,7 @@ export function DemoControl({ variant = "light" }: { variant?: "light" | "dark" 
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const demo = isDemoQuery();
-  const night = nightsAvailable(p);
+  const night = nightsAvailable(p, journeys.find((j) => p.begun?.[j.id])?.id);
   const touch = () => updateProgress((x) => ({ ...x })); // re-render listeners
   const season = demoSeason();
 
@@ -32,7 +32,7 @@ export function DemoControl({ variant = "light" }: { variant?: "light" | "dark" 
     {
       id: "next-night",
       label: "Skip to next night",
-      hint: `It's night ${night} of the journey`,
+      hint: "The next night opens in every journey",
       run: () => {
         updateProgress((x) => ({ ...x, demoExtraNights: x.demoExtraNights + 1 }));
         toast({ title: `Night ${night + 1} has arrived` });
@@ -111,7 +111,7 @@ export function DemoControl({ variant = "light" }: { variant?: "light" | "dark" 
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              className="absolute right-0 top-full z-[56] mt-2 w-72 border border-[hsl(var(--gold)/0.6)] bg-[hsl(var(--ivory))] p-2 text-left text-[hsl(var(--ink))] shadow-lg"
+              data-free-scroll className="absolute right-0 top-full z-[56] mt-2 w-72 border border-[hsl(var(--gold)/0.6)] bg-[hsl(var(--ivory))] p-2 text-left text-[hsl(var(--ink))] shadow-lg"
             >
               <p className="px-3 pb-1 pt-2 font-serif text-lg italic">Demo controls</p>
               <p className="px-3 pb-2 text-xs text-[hsl(var(--date)/0.75)]">For presenting Safr. Changes stay in this browser.</p>

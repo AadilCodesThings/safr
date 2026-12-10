@@ -26,7 +26,7 @@ export default function JourneyPage() {
   const p = useProgress();
   if (!journey || journey.status !== "playable") return <NotFound />;
   const done = journeyComplete(journey, p);
-  const night = nightsAvailable(p);
+  const night = nightsAvailable(p, journey.id);
   const a = CHAPTER_TINT[journey.chapters[0]?.id];
   const z = CHAPTER_TINT[journey.chapters[journey.chapters.length - 1]?.id];
 

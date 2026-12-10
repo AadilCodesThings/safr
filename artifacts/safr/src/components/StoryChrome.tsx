@@ -63,7 +63,7 @@ export function Basket({ collect, gathered }: { collect: Collectible[]; gathered
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            className="mb-2 w-60 border border-[rgba(231,194,124,0.5)] bg-[rgba(18,14,26,0.82)] p-4 backdrop-blur-md"
+            data-free-scroll className="mb-2 w-60 border border-[rgba(231,194,124,0.5)] bg-[rgba(18,14,26,0.82)] p-4 backdrop-blur-md"
           >
             <p className="font-serif text-lg italic">Tonight's basket</p>
             <ul className="mt-2 space-y-1.5 text-sm">
