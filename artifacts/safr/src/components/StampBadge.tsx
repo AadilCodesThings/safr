@@ -1,21 +1,6 @@
 import { motion } from "framer-motion";
-import { Compass, Feather, Flame, Flower2, Leaf, Moon, ScrollText, Sprout, Utensils, Waves, type LucideIcon } from "lucide-react";
+import { Glyph, SOUVENIR_GLYPH } from "./ornament";
 import { cn } from "@/lib/utils";
-
-export const SOUVENIR_ICONS: Record<string, LucideIcon> = {
-  flower: Flower2,
-  waves: Waves,
-  utensils: Utensils,
-  flame: Flame,
-  feather: Feather,
-  compass: Compass,
-  "🌴": Sprout,
-  "📜": ScrollText,
-  "🌿": Leaf,
-  "✒️": Feather,
-  "🥄": Utensils,
-  "🪔": Flame,
-};
 
 type Props = {
   variant: "ink" | "gold" | "empty";
@@ -27,49 +12,57 @@ type Props = {
   testId?: string;
 };
 
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+/** Eight-point star stamp. Ink = lapis impression, gold = matte gilt. */
 export function StampBadge({ variant, label, sub = "SAFR", size = 120, animate = false, className, testId }: Props) {
-  const id = label.replace(/[^a-z0-9]/gi, "") + variant;
-  const color =
-    variant === "ink" ? "hsl(224 58% 32%)" : variant === "gold" ? `url(#g-${id})` : "hsl(18 30% 55% / 0.45)";
+  const id = (label + sub).replace(/[^a-z0-9]/gi, "") + variant;
+  const nightNum = Number((sub.match(/\d+/) ?? [""])[0]);
+  const center = nightNum ? ROMAN[nightNum] ?? String(nightNum) : "";
+  const ink = "hsl(221 52% 30%)";
+  const gold = "hsl(38 56% 47%)";
+  const stroke = variant === "ink" ? ink : variant === "gold" ? gold : "hsl(20 30% 35% / 0.5)";
+  const text = variant === "gold" ? "hsl(38 45% 96%)" : stroke;
+
   const inner = (
-    <svg viewBox="0 0 120 120" width={size} height={size} className="block">
+    <svg viewBox="-60 -60 120 120" width={size} height={size} className="block overflow-visible">
       <defs>
-        <linearGradient id={`g-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="hsl(38 72% 36%)" />
-          <stop offset="0.35" stopColor="hsl(46 95% 68%)" />
-          <stop offset="0.55" stopColor="hsl(38 80% 44%)" />
-          <stop offset="0.75" stopColor="hsl(48 95% 76%)" />
-          <stop offset="1" stopColor="hsl(34 70% 34%)" />
-        </linearGradient>
-        <path id={`c-${id}`} d="M60,60 m-41,0 a41,41 0 1,1 82,0 a41,41 0 1,1 -82,0" />
+        <path id={`c-${id}`} d="M0,0 m-33,0 a33,33 0 1,1 66,0 a33,33 0 1,1 -66,0" />
         <filter id={`r-${id}`}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale={variant === "ink" ? 2.2 : 0.8} />
+          <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" />
         </filter>
       </defs>
-      <g filter={variant === "empty" ? undefined : `url(#r-${id})`} opacity={variant === "ink" ? 0.88 : 1}>
-        {variant === "gold" && <circle cx="60" cy="60" r="56" fill="hsl(42 70% 90%)" />}
-        <circle cx="60" cy="60" r="55" fill="none" stroke={color} strokeWidth={variant === "empty" ? 1.5 : 3}
-          strokeDasharray={variant === "empty" ? "4 5" : undefined} />
-        <circle cx="60" cy="60" r="49" fill="none" stroke={color} strokeWidth="1" />
-        <circle cx="60" cy="60" r="31" fill="none" stroke={color} strokeWidth="1.4" />
-        <text fill={color} fontSize="9" letterSpacing="2.4" fontFamily="Spline Sans Mono, monospace" fontWeight="500">
-          <textPath href={`#c-${id}`} startOffset="0">
-            {`${label.toUpperCase()} \u00B7 ${sub} \u00B7 `}
-          </textPath>
-        </text>
-        {/* eight-point star ornament */}
-        <g transform="translate(60 60)" fill={variant === "empty" ? "none" : color} stroke={color} strokeWidth="1">
-          <rect x="-13" y="-13" width="26" height="26" opacity={variant === "empty" ? 1 : 0.9} />
-          <rect x="-13" y="-13" width="26" height="26" transform="rotate(45)" opacity={variant === "empty" ? 1 : 0.9} />
-          <circle r="6" fill={variant === "gold" ? "hsl(42 70% 90%)" : variant === "ink" ? "hsl(42 60% 96%)" : "none"} />
+      <g filter={variant === "ink" ? `url(#r-${id})` : undefined} opacity={variant === "ink" ? 0.92 : 1}>
+        {/* star body */}
+        <g fill={variant === "gold" ? gold : "none"} stroke={stroke} strokeWidth={variant === "empty" ? 1 : 1.6}
+          strokeDasharray={variant === "empty" ? "3 4" : undefined}>
+          <rect x="-40" y="-40" width="80" height="80" />
+          <rect x="-40" y="-40" width="80" height="80" transform="rotate(45)" />
         </g>
+        {variant === "gold" && (
+          <g fill="none" stroke="hsl(38 45% 96% / 0.55)" strokeWidth="0.8">
+            <rect x="-36" y="-36" width="72" height="72" />
+            <rect x="-36" y="-36" width="72" height="72" transform="rotate(45)" />
+          </g>
+        )}
+        <circle r="41" fill="none" stroke={variant === "gold" ? "hsl(38 45% 96% / 0.6)" : stroke} strokeWidth="0.8" opacity={variant === "empty" ? 0 : 1} />
+        {variant !== "empty" && (
+          <text fill={text} fontSize="6.4" letterSpacing="1.6" fontFamily="Instrument Sans, sans-serif" fontWeight="500">
+            <textPath href={`#c-${id}`} startOffset="0">{`${label.toUpperCase()} · ${sub} · `}</textPath>
+          </text>
+        )}
+        <circle r="23" fill="none" stroke={variant === "gold" ? "hsl(38 45% 96% / 0.7)" : stroke} strokeWidth="0.8" />
+        <text y="7" textAnchor="middle" fill={text} fontSize="20" fontFamily="Newsreader, serif" fontStyle="italic">
+          {center}
+        </text>
       </g>
     </svg>
   );
+
   if (!animate || variant === "empty")
     return (
-      <div data-testid={testId} className={cn("inline-block", variant === "ink" && "ink-tilt", className)}>
+      <div data-testid={testId} className={cn("inline-block", variant === "ink" && "-rotate-6", className)}>
         {inner}
       </div>
     );
@@ -77,9 +70,9 @@ export function StampBadge({ variant, label, sub = "SAFR", size = 120, animate =
     <motion.div
       data-testid={testId}
       className={cn("inline-block", className)}
-      initial={{ scale: 1.8, opacity: 0, rotate: 8 }}
-      animate={{ scale: 1, opacity: 1, rotate: variant === "ink" ? -6 : 0 }}
-      transition={{ type: "spring", stiffness: 420, damping: 18 }}
+      initial={{ scale: 2.2, opacity: 0, rotate: 12, y: -40 }}
+      animate={{ scale: 1, opacity: 1, rotate: variant === "ink" ? -6 : 0, y: 0 }}
+      transition={{ type: "spring", stiffness: 520, damping: 22, mass: 1.1 }}
     >
       {inner}
     </motion.div>
@@ -87,6 +80,5 @@ export function StampBadge({ variant, label, sub = "SAFR", size = 120, animate =
 }
 
 export function SouvenirIcon({ icon, className }: { icon: string; className?: string }) {
-  const I = SOUVENIR_ICONS[icon] ?? Moon;
-  return <I className={className} strokeWidth={1.5} />;
+  return <Glyph name={SOUVENIR_GLYPH[icon] ?? "paper"} className={className} size={22} />;
 }

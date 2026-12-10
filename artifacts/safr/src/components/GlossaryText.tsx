@@ -35,17 +35,16 @@ export function GlossaryText({ text }: { text: string }) {
               <button
                 type="button"
                 data-testid={`glossary-term-${part.word.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                className="inline cursor-pointer border-b border-dotted border-[hsl(var(--saffron))] font-medium text-[hsl(var(--lapis))] transition-colors hover:border-[hsl(var(--lapis))] hover:bg-[hsl(var(--saffron)/0.14)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[hsl(var(--lapis))] rounded-[2px] px-0.5"
-              >
+                className="inline cursor-help border-b border-dotted border-[hsl(var(--gold))] text-inherit transition-colors hover:border-solid focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[hsl(var(--gold))]">
                 {part.word}
               </button>
             </PopoverTrigger>
             <PopoverContent
               side="top"
               align="center"
-              className="w-64 rounded-xl border-[hsl(var(--lapis)/0.25)] bg-[hsl(42_62%_97%)] p-3.5 text-left shadow-lg"
+              className="w-64 rounded-none border-[hsl(var(--gold)/0.6)] bg-[hsl(var(--ivory))] p-4 text-left shadow-lg"
             >
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[hsl(var(--saffron))]">
+              <p className="font-serif text-lg italic text-[hsl(var(--terracotta))]">
                 {part.word}
               </p>
               <p className="mt-1 text-sm leading-snug text-[hsl(var(--ink))]">
