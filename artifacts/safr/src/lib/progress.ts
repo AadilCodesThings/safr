@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 
 export type ChapterProgress = {
-  choiceId?: string;
+  choiceId?: string; // the doorway you're currently walking
+  paths?: string[]; // every doorway you've walked
+  basket?: string[]; // ingredients gathered in the story, as "dishId::item"
+  sharedAt?: string;
   stamped?: boolean;
   stampedAt?: string;
   photo?: string;
@@ -118,3 +121,18 @@ export function downscaleImage(file: File, max = 720, quality = 0.82): Promise<s
     reader.readAsDataURL(file);
   });
 }
+
+
+/** Every doorway walked in a chapter (current choice included). */
+export function pathsWalked(cp?: ChapterProgress): string[] {
+  const s = new Set(cp?.paths ?? []);
+  if (cp?.choiceId) s.add(cp.choiceId);
+  return [...s];
+}
+
+/** A codex card is kept once the chapter is stamped and its path has been walked. */
+export function codexUnlocked(entry: { unlock: string }, cp?: ChapterProgress): boolean {
+  return !!cp?.stamped && (entry.unlock === "all" || pathsWalked(cp).includes(entry.unlock));
+}
+
+export const basketKey = (dishId: string, item: string) => `${dishId}::${item}`;

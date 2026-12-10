@@ -32,7 +32,7 @@ export function LockedTile({ journey }: { journey: Journey }) {
     <div data-testid={`tile-locked-${journey.id}`} className="group">
       <div className="relative mx-auto aspect-[100/130] w-full max-w-[300px]">
         {art ? (
-          <ArchImage crop={art} aspect={1.3} className="absolute inset-0" imgClassName="saturate-[0.85] transition-transform duration-[1.2s] group-hover:scale-[1.04]" />
+          <ArchImage crop={art} aspect={1.3} className="absolute inset-0" imgClassName="saturate-[0.85]" />
         ) : (
           <>
             <RouteArt />

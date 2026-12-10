@@ -21,7 +21,13 @@ export type SkyKey = {
 
 export type Closeup = { afterBeat: number; crop: keyof typeof CROPS; grade?: "night" | "dusk" };
 
+/** A word in the story you can tap to gather an ingredient for tonight's dish. */
+export type Collectible = { term: string; dishId: string; item: string; label: string };
+
 export type SceneConfig = {
+  collect: Collectible[];
+  doors: Record<string, keyof typeof CROPS>; // option id -> painting glimpsed through the doorway
+  givingLine?: string; // a narrative prompt to give, shown at Tonight's Table
   foreground: "street" | "arcade" | "river";
   orb: "sun" | "moon";
   sky: SkyKey[];
@@ -51,6 +57,12 @@ const NIGHT_TO_PREDAWN: SkyKey[] = [
 
 export const SCENES: Record<string, SceneConfig> = {
   "baghdad-1": {
+    collect: [
+      { term: "rose syrup", dishId: "dates-julab", item: "Rose water", label: "Rose water" },
+      { term: "saffron", dishId: "dates-julab", item: "Saffron or cardamom (optional)", label: "Saffron" },
+      { term: "dates", dishId: "dates-julab", item: "Dates", label: "Dates" },
+    ],
+    doors: { "baghdad-1-dates": "river", "baghdad-1-books": "arcade" },
     foreground: "street",
     orb: "sun",
     sky: AFTERNOON_TO_MAGHRIB,
@@ -62,6 +74,15 @@ export const SCENES: Record<string, SceneConfig> = {
     adhan: true,
   },
   "baghdad-2": {
+    collect: [
+      { term: "meat", dishId: "sikbaj", item: "Lamb shoulder or beef chuck, cubed", label: "Lamb" },
+      { term: "vinegar", dishId: "sikbaj", item: "Apple cider or date vinegar", label: "Vinegar" },
+      { term: "date syrup", dishId: "sikbaj", item: "Date syrup", label: "Date syrup" },
+      { term: "honey", dishId: "sikbaj", item: "Date syrup", label: "Date syrup" },
+      { term: "fig tree", dishId: "sikbaj", item: "Dried figs or raisins", label: "Figs" },
+      { term: "saffron", dishId: "sikbaj", item: "Saffron", label: "Saffron" },
+    ],
+    doors: { "baghdad-2-kitchen": "arcade", "baghdad-2-courtyard": "domes" },
     foreground: "arcade",
     orb: "sun",
     sky: DUSK_TO_EVENING,
@@ -73,6 +94,14 @@ export const SCENES: Record<string, SceneConfig> = {
     adhan: true,
   },
   "baghdad-3": {
+    collect: [
+      { term: "wheat", dishId: "harees", item: "Whole wheat berries or pearled wheat, soaked overnight", label: "Whole wheat" },
+      { term: "meat", dishId: "harees", item: "Bone-in chicken or lamb", label: "Meat" },
+      { term: "almond pastries", dishId: "lauzinaj", item: "Ground almonds", label: "Almonds" },
+      { term: "syrup", dishId: "lauzinaj", item: "Syrup: sugar, water, rose water", label: "Syrup" },
+    ],
+    doors: { "baghdad-3-harisa": "arcade", "baghdad-3-river": "river" },
+    givingLine: "Umm Hasan's pot fed half the street. Tonight, fill a bowl for a family in Iraq.",
     foreground: "river",
     orb: "moon",
     sky: NIGHT_TO_PREDAWN,

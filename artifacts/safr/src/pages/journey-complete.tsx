@@ -91,7 +91,7 @@ export default function JourneyComplete() {
             {dishes.map((d, i) => (
               <li key={d.id} data-testid={`menu-dish-${d.id}`}>
                 <p className="text-xs tracking-wide text-[hsl(var(--terracotta))]">{COURSE_LABELS[i] ?? "Course"}</p>
-                <p className="mt-1 font-serif text-3xl">{d.name}</p>
+                <Link href={`/journey/${journey.id}/chapter/${journey.chapters.find((c) => c.dishIds.includes(d.id))?.id}/table`} className="ink-link mt-1 inline-block font-serif text-3xl">{d.name}</Link>
                 {d.nameArabic && <p className="font-arabic text-xl text-[hsl(var(--lapis))]">{d.nameArabic}</p>}
                 <p className="mx-auto mt-1 max-w-sm text-sm text-[hsl(var(--date)/0.8)]">{d.description}</p>
               </li>

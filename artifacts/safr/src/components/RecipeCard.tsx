@@ -5,7 +5,7 @@ const mapsUrl = (q: string) => `https://www.google.com/maps/search/?api=1&query=
 const deliveryUrl = (q: string) => `https://www.instacart.com/store/s?k=${encodeURIComponent(q)}`;
 
 /** A recipe laid out like a cookbook page: ingredients beside method. */
-export function RecipeCard({ dish, index, total }: { dish: Dish; index?: number; total?: number }) {
+export function RecipeCard({ dish, index, total, gathered = [] }: { dish: Dish; index?: number; total?: number; gathered?: string[] }) {
   const sources = dish.sourceIds.map((id) => getSourceById(id)).filter((s): s is NonNullable<typeof s> => !!s);
   const hasKidSteps = dish.steps.some((s) => s.kidFriendly);
 
@@ -33,14 +33,23 @@ export function RecipeCard({ dish, index, total }: { dish: Dish; index?: number;
       <div className="mt-10 grid gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div data-testid="list-ingredients">
           <h3 className="text-2xl">Ingredients</h3>
-          <p className="mt-1 text-xs text-[hsl(var(--date)/0.7)]">Find each one nearby, or have it delivered.</p>
+          <p className="mt-1 text-xs text-[hsl(var(--date)/0.7)]">
+            {dish.ingredients.some((ing) => gathered.includes(`${dish.id}::${ing.item}`))
+              ? "Starred ones you gathered in the story. Find the rest nearby, or have them delivered."
+              : "Find each one nearby, or have it delivered."}
+          </p>
           <ul className="mt-5 divide-y divide-[hsl(var(--border))]">
             {dish.ingredients.map((ing, i) => {
               const q = ing.searchTerm.trim();
               return (
                 <li key={i} data-testid={`row-ingredient-${i}`} className="py-3">
                   <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-[0.95rem]">{ing.item}</span>
+                    <span className="text-[0.95rem]">
+                      {gathered.includes(`${dish.id}::${ing.item}`) && (
+                        <span className="mr-1.5 inline-block align-[-1px] text-[hsl(var(--gold))]" title="Gathered in the story"><Star8 size={12} filled /></span>
+                      )}
+                      {ing.item}
+                    </span>
                     <span className="shrink-0 font-serif text-[0.95rem] italic text-[hsl(var(--date))]">{ing.amount}</span>
                   </div>
                   {ing.substitute && <p className="mt-0.5 text-xs italic text-[hsl(var(--date)/0.7)]">or {ing.substitute.toLowerCase()}</p>}

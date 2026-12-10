@@ -4,12 +4,15 @@ import { journeys, getDishById, type Dish } from "@content/journeys";
 import { StampBadge, SouvenirIcon } from "@/components/StampBadge";
 import { CodexCard, CodexLockedSlot } from "@/components/CodexPanel";
 import { Corner, Divider, Glyph } from "@/components/ornament";
-import { useProgress } from "@/lib/progress";
+import { codexUnlocked, pathsWalked, updateChapter, useProgress } from "@/lib/progress";
+import { shareIftar } from "@/lib/share";
+import { useToast } from "@/hooks/use-toast";
 import { chapterStatus } from "@/lib/unlock";
 import { cn } from "@/lib/utils";
 
-type Tab = "stamps" | "recipes" | "codex" | "souvenirs";
+type Tab = "wall" | "stamps" | "recipes" | "codex" | "souvenirs";
 const TABS: { id: Tab; label: string }[] = [
+  { id: "wall", label: "Iftar Wall" },
   { id: "stamps", label: "Stamps" },
   { id: "recipes", label: "Recipes" },
   { id: "codex", label: "Codex" },
@@ -17,7 +20,9 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export default function Safarnama() {
-  const [tab, setTab] = useState<Tab>("stamps");
+  const [tab, setTab] = useState<Tab>("wall");
+  const [sharingId, setSharingId] = useState<string | null>(null);
+  const { toast } = useToast();
   const p = useProgress();
   const playableJourneys = journeys.filter((j) => j.status === "playable");
   const chapters = playableJourneys.flatMap((j) => j.chapters.map((c) => ({ j, c, st: chapterStatus(c, p), cp: p.chapters[c.id] })));
@@ -72,15 +77,72 @@ export default function Safarnama() {
         ))}
       </div>
 
+      {tab === "wall" && (() => {
+        const posts = chapters.filter(({ cp }) => cp?.photo);
+        if (posts.length === 0)
+          return (
+            <div className="mx-auto mt-14 max-w-md text-center" data-testid="wall-empty">
+              <div className="mx-auto grid w-56 grid-cols-2 gap-2">
+                {[0, 1, 2, 3].map((i) => <div key={i} className="arch aspect-[100/130] border border-dashed border-[hsl(var(--date)/0.25)]" />)}
+              </div>
+              <p className="mt-8 font-serif text-2xl">Your iftar wall is waiting.</p>
+              <p className="mt-2 text-[hsl(var(--date)/0.8)]">Cook a dish from the journey and add a photo at Tonight's Table. It'll hang here, ready to share with family.</p>
+              <Link href="/journey/baghdad-950" className="ink-link mt-6 inline-block font-serif text-lg">Choose tonight's dish</Link>
+            </div>
+          );
+        return (
+          <section className="mt-12" data-testid="section-iftar-wall">
+            <p className="text-center text-[hsl(var(--date)/0.8)]">Every iftar your family cooked on the road.</p>
+            <ul className="mt-10 grid grid-cols-2 gap-5 sm:grid-cols-3">
+              {posts.map(({ j, c, cp }) => {
+                const ds = c.dishIds.map((id) => getDishById(id)).filter((d): d is Dish => !!d);
+                const name = ds.map((d) => d.name).join(" & ");
+                return (
+                  <li key={c.id} data-testid={`wall-post-${c.id}`} className="group">
+                    <div className="relative">
+                      <img src={cp!.photo} alt={name} className="arch aspect-[100/125] w-full object-cover" />
+                      <div className="arch pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(20,14,10,0.75),transparent_45%)]" />
+                      <div className="absolute inset-x-0 bottom-0 p-4 text-[#f3ecdf]">
+                        <p className="text-xs italic opacity-85">Night {c.number} · {j.title}</p>
+                        <p className="font-serif text-xl leading-tight">{name}</p>
+                      </div>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-sm">
+                      <span className="text-xs text-[hsl(var(--date)/0.65)]">{cp!.stampedAt ? new Date(cp!.stampedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""}{cp!.sharedAt ? " · shared" : ""}</span>
+                      <button data-testid={`button-share-${c.id}`} disabled={sharingId === c.id}
+                        onClick={async () => {
+                          setSharingId(c.id);
+                          try {
+                            const how = await shareIftar({ photo: cp!.photo!, dish: name, dishArabic: ds[0]?.nameArabic, night: c.number, journey: j.title });
+                            if (how !== "cancelled") updateChapter(c.id, { sharedAt: new Date().toISOString() });
+                            if (how === "downloaded") toast({ title: "Card saved", description: "Post it to your story, or send it to family." });
+                          } catch {
+                            toast({ title: "Couldn't make the card", variant: "destructive" });
+                          } finally {
+                            setSharingId(null);
+                          }
+                        }}
+                        className="ink-link text-[hsl(var(--lapis))]">
+                        {sharingId === c.id ? "Making card…" : "Share"}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })()}
+
       {tab === "stamps" && (
         <div className="mt-14 space-y-20">
           <section className="grid grid-cols-2 gap-y-12 sm:grid-cols-3">
-            {chapters.map(({ c, st }) => (
-              <div key={c.id} className="flex flex-col items-center text-center" data-testid={`stamp-${c.id}`}>
-                <StampBadge size={140} label={c.title} sub={`NIGHT ${c.number}`} variant={st === "gold" ? "gold" : st === "ink" ? "ink" : "empty"} />
-                <p className="mt-4 font-serif text-lg">{c.title}</p>
-                <p className="text-sm italic text-[hsl(var(--date)/0.7)]">{st === "gold" ? "Gilded" : st === "ink" ? "Pressed in ink" : "Not yet"}</p>
-              </div>
+            {chapters.map(({ j, c, st }) => (
+              <Link key={c.id} href={st === "locked" ? `/journey/${j.id}` : `/journey/${j.id}/chapter/${c.id}`} className="group flex flex-col items-center text-center" data-testid={`stamp-${c.id}`}>
+                <span className="transition-transform duration-300 group-hover:-translate-y-1"><StampBadge size={140} label={c.title} sub={`NIGHT ${c.number}`} variant={st === "gold" ? "gold" : st === "ink" ? "ink" : "empty"} /></span>
+                <p className="mt-4 font-serif text-lg group-hover:text-[hsl(var(--terracotta))]">{c.title}</p>
+                <p className="text-sm italic text-[hsl(var(--date)/0.7)]">{st === "gold" ? "Gilded · revisit" : st === "ink" ? "Pressed in ink · revisit" : st === "available" ? "Open tonight · begin" : "Not yet"}</p>
+              </Link>
             ))}
           </section>
           <section className="text-center">
@@ -142,7 +204,7 @@ export default function Safarnama() {
             const all = j.chapters.flatMap((c) => {
               const cp = p.chapters[c.id];
               return c.codex.map((entry) => {
-                const isUnlocked = !!cp?.stamped && (entry.unlock === "all" || entry.unlock === cp?.choiceId);
+                const isUnlocked = codexUnlocked(entry, cp);
                 return { c, entry, isUnlocked, isPathLocked: entry.unlock !== "all" && !isUnlocked };
               });
             });
@@ -167,19 +229,21 @@ export default function Safarnama() {
       )}
 
       {tab === "souvenirs" && (
-        <ul className="mt-14 grid gap-12 sm:grid-cols-3">
-          {chapters.map(({ c, cp }) => {
-            const o = cp?.stamped ? c.choice.options.find((x) => x.id === cp.choiceId) : undefined;
-            return (
-              <li key={c.id} data-testid={`souvenir-${c.id}`} className="flex flex-col items-center text-center">
-                <span className={cn("flex h-20 w-20 rotate-45 items-center justify-center border", o ? "border-[hsl(var(--gold))] bg-[hsl(var(--vellum)/0.6)] text-[hsl(var(--terracotta))]" : "border-dashed border-[hsl(var(--date)/0.3)] text-[hsl(var(--date)/0.35)]")}>
-                  <span className="-rotate-45">{o ? <SouvenirIcon icon={o.souvenir.icon} /> : <Glyph name="lock" size={18} />}</span>
-                </span>
-                <p className={cn("mt-8 font-serif text-xl", !o && "text-[hsl(var(--date)/0.5)]")}>{o ? o.souvenir.name : "An empty pocket"}</p>
-                <p className="mt-1 max-w-[15rem] text-sm text-[hsl(var(--date)/0.75)]">{o ? o.souvenir.description : `Found in "${c.title}"`}</p>
-              </li>
-            );
-          })}
+        <ul className="mt-14 grid grid-cols-2 gap-x-6 gap-y-14 sm:grid-cols-3">
+          {chapters.flatMap(({ c, cp }) =>
+            c.choice.options.map((opt) => {
+              const o = cp?.stamped && pathsWalked(cp).includes(opt.id) ? opt : undefined;
+              return (
+                <li key={opt.id} data-testid={`souvenir-${opt.id}`} className="flex flex-col items-center text-center">
+                  <span className={cn("flex h-20 w-20 rotate-45 items-center justify-center border", o ? "border-[hsl(var(--gold))] bg-[hsl(var(--vellum)/0.6)] text-[hsl(var(--terracotta))]" : "border-dashed border-[hsl(var(--date)/0.3)] text-[hsl(var(--date)/0.35)]")}>
+                    <span className="-rotate-45">{o ? <SouvenirIcon icon={o.souvenir.icon} /> : <Glyph name="lock" size={18} />}</span>
+                  </span>
+                  <p className={cn("mt-8 font-serif text-xl", !o && "text-[hsl(var(--date)/0.5)]")}>{o ? o.souvenir.name : "An empty pocket"}</p>
+                  <p className="mt-1 max-w-[15rem] text-sm text-[hsl(var(--date)/0.75)]">{o ? o.souvenir.description : `Behind a doorway in "${c.title}"`}</p>
+                </li>
+              );
+            }),
+          )}
         </ul>
       )}
     </div>

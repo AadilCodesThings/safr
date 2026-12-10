@@ -7,7 +7,11 @@ import { StampBadge } from "@/components/StampBadge";
 import { Corner, Divider, Glyph } from "@/components/ornament";
 import { downscaleImage, updateChapter, useProgress } from "@/lib/progress";
 import { chapterStatus } from "@/lib/unlock";
-import { CHAPTER_TINT } from "@/lib/scenes";
+import { CHAPTER_TINT, SCENES } from "@/lib/scenes";
+import { dedupe } from "@/components/StoryChrome";
+import { basketKey } from "@/lib/progress";
+import { shareIftar } from "@/lib/share";
+import { GiveLink } from "@/components/GiveLink";
 import { useToast } from "@/hooks/use-toast";
 import NotFound from "./not-found";
 
@@ -21,6 +25,7 @@ export default function TablePage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [justStamped, setJustStamped] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   if (!found) return <NotFound />;
   const { journey, chapter } = found;
@@ -31,6 +36,20 @@ export default function TablePage() {
   const stamped = !!cp.stamped;
   const next = journey.chapters.find((c) => c.number === chapter.number + 1);
   const tint = CHAPTER_TINT[chapter.id];
+  const scene = SCENES[chapter.id];
+  const share = async () => {
+    if (!cp.photo || !dishes[0]) return;
+    setSharing(true);
+    try {
+      const how = await shareIftar({ photo: cp.photo, dish: dishes.map((d) => d.name).join(" & "), dishArabic: dishes[0].nameArabic, night: chapter.number, journey: journey.title });
+      if (how !== "cancelled") updateChapter(chapter.id, { sharedAt: new Date().toISOString() });
+      if (how === "downloaded") toast({ title: "Card saved", description: "Post it to your story, or send it to family." });
+    } catch {
+      toast({ title: "Couldn't make the card", description: "Try again in a moment.", variant: "destructive" });
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const stamp = () => {
     if (!option) return;
@@ -68,7 +87,16 @@ export default function TablePage() {
       </header>
 
       <div className="mx-auto max-w-5xl space-y-20 px-4 pb-24 pt-14 sm:px-6">
-        {dishes.map((d, i) => <RecipeCard key={d.id} dish={d} index={i} total={dishes.length} />)}
+        {(() => {
+          const all = dedupe(scene?.collect ?? []);
+          const got = all.filter((c) => (cp.basket ?? []).includes(basketKey(c.dishId, c.item)));
+          return got.length > 0 ? (
+            <p className="mx-auto max-w-2xl text-center font-serif text-xl italic text-[hsl(var(--date))]" data-testid="text-gathered">
+              From the road you brought {got.map((c) => c.label.toLowerCase()).join(", ")}. {option ? `And ${option.souvenir.name.charAt(0).toLowerCase() + option.souvenir.name.slice(1)}.` : ""}
+            </p>
+          ) : null;
+        })()}
+        {dishes.map((d, i) => <RecipeCard key={d.id} dish={d} index={i} total={dishes.length} gathered={cp.basket ?? []} />)}
 
         {/* The stamp ceremony */}
         <section data-testid="section-stamp" className="folio mx-auto max-w-2xl px-8 py-14 text-center sm:px-14">
@@ -106,7 +134,17 @@ export default function TablePage() {
               <p className="mx-auto mt-2 max-w-sm text-sm text-[hsl(var(--date)/0.8)]">
                 {status === "gold" ? "Your photo turned this stamp to gold." : "Cooked tonight's dish? Add a photo and the stamp turns gold."}
               </p>
-              {cp.photo && <img src={cp.photo} alt="Your dish" data-testid="img-dish-photo" className="mx-auto mt-6 max-h-64 border-[6px] border-white object-cover shadow-[0_18px_40px_-24px_rgba(20,12,8,0.5)]" />}
+              {cp.photo && (
+                <>
+                  <img src={cp.photo} alt="Your dish" data-testid="img-dish-photo" className="mx-auto mt-6 max-h-64 border-[6px] border-white object-cover shadow-[0_18px_40px_-24px_rgba(20,12,8,0.5)]" />
+                  <div className="mt-6">
+                    <button data-testid="button-share-iftar" onClick={share} disabled={sharing} className="btn-ink">
+                      {sharing ? "Making your card…" : "Share your iftar"} <Glyph name="arrow" size={18} />
+                    </button>
+                    <p className="mt-2 text-xs text-[hsl(var(--date)/0.7)]">A story-sized card of your dish. It also hangs on your Iftar Wall.</p>
+                  </div>
+                </>
+              )}
               {chapter.closingGift && (
                 <div className="mx-auto mt-8 max-w-sm border-t border-[hsl(var(--gold))] pt-5">
                   <p className="font-serif text-xl italic">{chapter.closingGift.title}</p>
@@ -127,6 +165,14 @@ export default function TablePage() {
             </>
           )}
         </section>
+
+        {stamped && scene?.givingLine && journey.giving && (
+          <section className="mx-auto max-w-2xl bg-[hsl(var(--lapis))] px-8 py-12 text-center text-[#f3ecdf]" data-testid="section-giving-moment">
+            <p className="font-serif text-lg italic opacity-80">Many hands</p>
+            <p className="mt-2 font-serif text-3xl leading-snug">{scene.givingLine}</p>
+<div className="mt-8 flex justify-center"><GiveLink query={journey.giving.query} label="Fill a bowl on LaunchGood" testId="link-fill-a-bowl" /></div>
+          </section>
+        )}
 
         {stamped && (
           <div className="text-center">

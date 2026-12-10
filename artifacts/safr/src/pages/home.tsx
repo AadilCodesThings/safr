@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { journeys } from "@content/journeys";
 import { LockedTile } from "@/components/LockedTile";
+import { SafrStories } from "@/components/SafrStories";
 import { StampBadge } from "@/components/StampBadge";
 import { Skyline, Stars } from "@/components/Skyline";
 import { ArchImage, Divider, Glyph } from "@/components/ornament";
@@ -69,8 +70,10 @@ export default function Home() {
                 )}
                 <div className="mt-8 flex items-center gap-2">
                   {j.chapters.map((c, i) => (
-                    <StampBadge key={c.id} size={70} label={c.title} sub={`NIGHT ${c.number}`}
-                      variant={statuses[i] === "gold" ? "gold" : statuses[i] === "ink" ? "ink" : "empty"} />
+                    <Link key={c.id} href={statuses[i] === "locked" ? `/journey/${j.id}` : `/journey/${j.id}/chapter/${c.id}`} title={c.title} className="transition-transform hover:-translate-y-1">
+                      <StampBadge size={70} label={c.title} sub={`NIGHT ${c.number}`}
+                        variant={statuses[i] === "gold" ? "gold" : statuses[i] === "ink" ? "ink" : "empty"} />
+                    </Link>
                   ))}
                   <span className="ml-3 font-serif text-sm italic text-[hsl(var(--date)/0.75)]">{j.chapters.length} nights · {j.fullMenu.dishIds.length} dishes</span>
                 </div>
@@ -81,6 +84,10 @@ export default function Home() {
             </section>
           );
         })}
+
+        <Divider className="mx-auto max-w-md" />
+
+        <SafrStories />
 
         <Divider className="mx-auto max-w-md" />
 

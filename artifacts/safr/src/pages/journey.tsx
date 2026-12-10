@@ -8,6 +8,7 @@ import { useProgress } from "@/lib/progress";
 import { chapterStatus, journeyComplete, nightsAvailable } from "@/lib/unlock";
 import { CHAPTER_TINT, CROPS, type Crop } from "@/lib/scenes";
 import { cn } from "@/lib/utils";
+import { GiveLink } from "@/components/GiveLink";
 import NotFound from "./not-found";
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
@@ -95,6 +96,21 @@ export default function JourneyPage() {
             );
           })}
         </ol>
+
+        {journey.giving && (
+          <section data-testid="banner-giving" className="relative my-16 overflow-hidden bg-[hsl(var(--lapis))] px-8 py-12 text-[#f3ecdf] sm:px-14">
+            <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
+              <div>
+                <p className="font-serif text-lg italic opacity-80">Falling for {journey.title.split(",")[0]}?</p>
+                <h2 className="mt-2 max-w-xl text-4xl leading-tight sm:text-5xl">Families in {journey.region} are fasting tonight too.</h2>
+                <p className="mt-4 max-w-xl opacity-85">
+                  In Nur's Baghdad, one pot of harisa fed the whole street. Carry that on: sponsor an iftar for a family in {journey.region} through LaunchGood.
+                </p>
+              </div>
+<GiveLink query={journey.giving.query} label="Sponsor an iftar" testId="link-giving-banner" />
+            </div>
+          </section>
+        )}
 
         {done && (
           <section className="py-16 text-center">

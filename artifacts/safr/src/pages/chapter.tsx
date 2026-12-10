@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "wouter";
 import {
+  AnimatePresence,
   animate,
   motion,
   useMotionValue,
@@ -14,9 +15,12 @@ import { ReflectionCard } from "@/components/ReflectionCard";
 import { CodexCard, CodexLockedSlot, ImaginedNote } from "@/components/CodexPanel";
 import { GlossaryText, stripGlossaryMarkup } from "@/components/GlossaryText";
 import { SceneBackdrop, useStoryInk } from "@/components/SceneBackdrop";
+import { DemoControl } from "@/components/DemoControl";
 import { ArchOutline, Divider, Glyph, Star8 } from "@/components/ornament";
 import { SouvenirIcon } from "@/components/StampBadge";
-import { updateChapter, useProgress } from "@/lib/progress";
+import { basketKey, pathsWalked, updateChapter, useProgress } from "@/lib/progress";
+import { Basket, StoryProgress, dedupe, type Marker } from "@/components/StoryChrome";
+import type { Collectible } from "@/lib/scenes";
 import { asset, chapterStatus } from "@/lib/unlock";
 import { CROPS, DEFAULT_SCENE, SCENES, cropStyle, type Closeup } from "@/lib/scenes";
 import { playAdhan, playAmbient, stopAmbient, useSound } from "@/lib/sound";
@@ -55,7 +59,7 @@ function Beat({ children, className, tall = false }: { children: ReactNode; clas
       <motion.div
         initial={{ opacity: 0, y: 28 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ amount: 0.55 }}
+        viewport={{ amount: 0.55, once: true }}
         transition={{ duration: 1.1, ease: EASE }}
         className="story-text max-w-[34rem] text-center transition-[color,text-shadow] duration-700 [color:var(--story-ink)] [text-shadow:var(--story-shadow)]"
       >
@@ -98,6 +102,11 @@ export default function ChapterPage() {
   const firstBeatRef = useRef<HTMLDivElement>(null);
   const sceneBeatsRef = useRef<HTMLDivElement>(null);
   const adhanPlayed = useRef(false);
+  const choiceRef = useRef<HTMLElement>(null);
+  const closingRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLElement>(null);
+  const [markers, setMarkers] = useState<Marker[]>([]);
+  const [opening, setOpening] = useState<{ rect: DOMRect; crop: keyof typeof CROPS; grade?: string } | null>(null);
 
   const scene = (found && SCENES[found.chapter.id]) || DEFAULT_SCENE;
   const { scrollYProgress } = useScroll({ target: storyRef, offset: ["start start", "end end"] });
@@ -113,6 +122,24 @@ export default function ChapterPage() {
       ? stripGlossaryMarkup([...found.chapter.story, ...(option ? option.scene : []), ...found.chapter.closing].join(" "))
       : "",
   );
+
+  // Place the progress-bar milestones where the choice, the maghrib moment and the table sit on the page.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max <= 0) return;
+      const at = (el: Element | null) => (el ? Math.min(1, Math.max(0, (el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3) / max)) : null);
+      const list: Marker[] = [];
+      const c = at(choiceRef.current); if (c !== null) list.push({ at: c, label: "Your choice" });
+      const m = at(closingRef.current); if (m !== null) list.push({ at: m, label: found?.chapter.number === 3 ? "Nur's gift" : "Maghrib" });
+      const t = at(tableRef.current); if (t !== null) list.push({ at: Math.min(t, 0.985), label: "Tonight's Table" });
+      setMarkers(list);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(document.body);
+    return () => ro.disconnect();
+  }, [found?.chapter.id, cp.choiceId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!found) return;
@@ -141,10 +168,26 @@ export default function ChapterPage() {
     firstBeatRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const choose = (id: string) => {
-    if (stamped) return;
-    updateChapter(chapter.id, { choiceId: id });
-    window.setTimeout(() => sceneBeatsRef.current?.scrollIntoView({ behavior: "smooth" }), 120);
+  const walked = pathsWalked(cp);
+  const gathered = cp.basket ?? [];
+  const gather = (c: Collectible) => {
+    const k = basketKey(c.dishId, c.item);
+    if (gathered.includes(k)) return;
+    updateChapter(chapter.id, { basket: [...gathered, k] });
+  };
+  const collectProps = { collect: scene.collect, gathered, onGather: gather };
+  const words = [...chapter.story, ...(option?.scene ?? chapter.choice.options[0].scene), ...chapter.closing].join(" ").split(/\s+/).length + 220;
+
+  const choose = (id: string, el: HTMLElement) => {
+    const crop = scene.doors[id];
+    if (crop && id !== cp.choiceId) {
+      setOpening({ rect: el.getBoundingClientRect(), crop, grade: chapter.number === 3 ? "night-grade" : chapter.number === 2 ? "dusk-grade" : undefined });
+    }
+    updateChapter(chapter.id, { choiceId: id, paths: Array.from(new Set([...walked, id])) });
+    window.setTimeout(() => {
+      sceneBeatsRef.current?.scrollIntoView({ behavior: crop ? "auto" : "smooth" });
+      window.setTimeout(() => setOpening(null), 80);
+    }, crop ? 850 : 120);
   };
 
   const onAdhan = (inView: boolean) => {
@@ -159,7 +202,7 @@ export default function ChapterPage() {
   chapter.story.forEach((para, i) => {
     storyBeats.push(
       <div key={`s${i}`} ref={i === 0 ? firstBeatRef : undefined}>
-        <Beat><GlossaryText text={para} /></Beat>
+        <Beat><GlossaryText text={para} {...collectProps} /></Beat>
       </div>,
     );
     scene.closeups.filter((c) => c.afterBeat === i).forEach((shot, j) => storyBeats.push(<CloseupBeat key={`c${i}-${j}`} shot={shot} />));
@@ -167,8 +210,28 @@ export default function ChapterPage() {
 
   return (
     <article>
+      <StoryProgress markers={markers} words={words} />
+      <Basket collect={scene.collect} gathered={gathered} />
+
+      {/* Walking through a doorway: the arch grows to fill the screen */}
+      <AnimatePresence>
+        {opening && (
+          <motion.div
+            key="door"
+            className="arch fixed z-[70] overflow-hidden"
+            initial={{ top: opening.rect.top, left: opening.rect.left, width: opening.rect.width, height: opening.rect.height, opacity: 1 }}
+            animate={{ top: -window.innerHeight * 0.6, left: -window.innerWidth * 0.5, width: window.innerWidth * 2, height: window.innerHeight * 2.4 }}
+            exit={{ opacity: 0, transition: { duration: 0.6 } }}
+            transition={{ duration: 0.85, ease: [0.65, 0, 0.35, 1] }}
+          >
+            <div className={cn("h-full w-full", opening.grade)} style={cropStyle(CROPS[opening.crop], 1.2, asset)} />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_70%,rgba(255,220,160,0.35),transparent_60%)]" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Floating controls */}
-      <div className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 py-3 sm:px-6">
+      <div className="fixed inset-x-0 top-[3px] z-40 flex items-center justify-between px-4 py-3 sm:px-6">
         <Link href={`/journey/${journey.id}`} data-testid="link-back-journey"
           className="inline-flex items-center gap-2 bg-[rgba(12,9,16,0.35)] px-3 py-2 text-sm text-[#f7efe0] backdrop-blur-sm transition-colors hover:bg-[rgba(12,9,16,0.55)]">
           <Glyph name="back" size={16} /> {journey.title}
@@ -182,6 +245,7 @@ export default function ChapterPage() {
               <span className="hidden sm:inline">{narration.state === "playing" ? "Pause" : narration.state === "paused" ? "Resume" : "Read aloud"}</span>
             </button>
           )}
+          <DemoControl variant="dark" />
           <button data-testid="button-sound" onClick={() => setSound(!sound)} aria-label={sound ? "Mute" : "Sound on"}
             className="inline-flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-white/10">
             <Glyph name={sound ? "sound-on" : "sound-off"} size={16} />
@@ -220,40 +284,57 @@ export default function ChapterPage() {
           <div data-testid="text-story">{storyBeats}</div>
 
           {/* The choice: two doorways */}
-          <section data-testid="card-choice" className="relative flex min-h-[100svh] flex-col items-center justify-center px-6 py-16 text-center transition-colors duration-700 [color:var(--story-ink)] [text-shadow:var(--story-shadow)]">
+          <section ref={choiceRef} data-testid="card-choice" className="relative flex min-h-[100svh] flex-col items-center justify-center px-6 py-16 text-center transition-colors duration-700 [color:var(--story-ink)] [text-shadow:var(--story-shadow)]">
+            <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 0.8 }} viewport={{ amount: 0.6 }} transition={{ duration: 1 }} className="font-serif text-lg italic">
+              Two doorways
+            </motion.p>
             <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.6 }} transition={{ duration: 1, ease: EASE }}
-              className="max-w-xl text-3xl leading-tight sm:text-4xl">
+              className="mt-2 max-w-xl text-3xl leading-tight sm:text-5xl">
               {chapter.choice.prompt}
             </motion.h2>
-            <div className="mt-10 grid w-full max-w-2xl grid-cols-2 gap-4 sm:gap-10">
+            <div className="mt-10 grid w-full max-w-2xl grid-cols-2 gap-5 sm:gap-12">
               {chapter.choice.options.map((o, i) => {
                 const active = o.id === cp.choiceId;
-                const disabled = stamped && !active;
+                const been = walked.includes(o.id);
+                const crop = scene.doors[o.id];
                 return (
-                  <motion.button key={o.id} data-testid={`button-choice-${o.id}`} onClick={() => choose(o.id)} disabled={disabled}
-                    initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.4 }}
-                    transition={{ duration: 1, delay: 0.15 * i, ease: EASE }}
-                    className={cn("group relative mx-auto aspect-[100/140] w-full max-w-[250px] text-left transition-opacity", disabled && "opacity-40")}>
-                    <div className={cn("arch absolute inset-0 transition-colors duration-500",
-                      active ? "bg-[color-mix(in_srgb,currentColor_20%,transparent)]" : "bg-[color-mix(in_srgb,currentColor_6%,transparent)] group-hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)]")} />
-                    <ArchOutline className={cn("absolute inset-0 h-full w-full transition-colors", active ? "opacity-100" : "opacity-55 group-hover:opacity-90")} strokeWidth={active ? 2 : 1} />
-                    <div className="absolute inset-x-0 bottom-0 flex flex-col items-center p-4 pb-6 text-center sm:p-6 sm:pb-8">
-                      <span className="font-serif text-lg italic opacity-75">{i === 0 ? "I" : "II"}</span>
+                  <motion.button key={o.id} data-testid={`button-choice-${o.id}`} onClick={(e) => choose(o.id, e.currentTarget)}
+                    initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.35 }}
+                    transition={{ duration: 1.1, delay: 0.18 * i, ease: EASE }}
+                    whileHover={{ y: -6 }} whileTap={{ scale: 0.98 }}
+                    className="group relative mx-auto aspect-[100/140] w-full max-w-[260px] cursor-pointer text-left">
+                    {/* the glimpse through the doorway */}
+                    <div className="arch absolute inset-0 overflow-hidden bg-[#140f1c]">
+                      {crop && (
+                        <div className={cn("absolute inset-0 transition-all duration-700 group-hover:scale-110",
+                          active ? "opacity-90" : "opacity-45 group-hover:opacity-85",
+                          chapter.number === 3 ? "night-grade" : chapter.number === 2 ? "dusk-grade" : "")}
+                          style={cropStyle(CROPS[crop], 1.4, asset)} />
+                      )}
+                      <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(14,10,20,0.92)_8%,rgba(14,10,20,0.25)_55%,transparent)]" />
+                      <div className="absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100 bg-[radial-gradient(circle_at_50%_100%,rgba(255,214,150,0.35),transparent_65%)]" />
+                    </div>
+                    <ArchOutline className={cn("absolute -inset-[6px] transition-colors duration-500", active ? "text-[#e7c27c]" : "text-[rgba(247,239,224,0.55)] group-hover:text-[#e7c27c]")} strokeWidth={active ? 2 : 1} />
+                    <div className="absolute inset-x-0 bottom-0 flex flex-col items-center p-4 pb-6 text-center text-[#f7efe0] [text-shadow:0_1px_12px_rgba(0,0,0,0.6)] sm:p-6 sm:pb-8">
+                      <span className="font-serif text-lg italic text-[#e7c27c]">{i === 0 ? "I" : "II"}</span>
                       <span className="mt-2 font-serif text-base leading-snug sm:text-xl">{o.label}</span>
+                      <span className="mt-3 text-[11px] tracking-wide opacity-80">
+                        {active ? "You are here" : been ? "Walked before · walk again" : "Step through"}
+                      </span>
                     </div>
                   </motion.button>
                 );
               })}
             </div>
-            <p className="mt-8 max-w-sm text-xs leading-relaxed opacity-75">
-              Choices change where you stand, never what history did.{stamped ? " Your path is stamped." : ""}
+            <p className="mt-10 max-w-sm text-xs leading-relaxed opacity-80">
+              Choices change where you stand, never what history did. Each doorway hides its own souvenir and codex card. Come back and walk the other.
             </p>
           </section>
 
           {option ? (
             <div ref={sceneBeatsRef} key={option.id} data-testid="text-choice-scene">
               {option.scene.map((para, i) => (
-                <Beat key={`o${i}`}><GlossaryText text={para} /></Beat>
+                <Beat key={`o${i}`}><GlossaryText text={para} {...collectProps} /></Beat>
               ))}
               <Beat>
                 <span className="flex flex-col items-center gap-4">
@@ -265,22 +346,25 @@ export default function ChapterPage() {
                   <span className="text-base opacity-75">{option.souvenir.description}</span>
                 </span>
               </Beat>
-              <motion.div data-testid="text-closing" onViewportEnter={() => onAdhan(true)} onViewportLeave={() => onAdhan(false)} viewport={{ amount: 0.2 }}>
+              <motion.div ref={closingRef} data-testid="text-closing" onViewportEnter={() => onAdhan(true)} onViewportLeave={() => onAdhan(false)} viewport={{ amount: 0.2 }}>
                 {chapter.closing.map((para, i) => (
-                  <Beat key={`c${i}`} tall={i === 0}><GlossaryText text={para} /></Beat>
+                  <Beat key={`c${i}`} tall={i === 0}><GlossaryText text={para} {...collectProps} /></Beat>
                 ))}
               </motion.div>
             </div>
           ) : (
             <div ref={sceneBeatsRef}>
-              <Beat><span className="text-lg italic opacity-80">Choose a doorway to walk on.</span></Beat>
+              <section className="flex min-h-[40svh] items-start justify-center px-6 text-center">
+                <p className="story-text text-lg italic opacity-80 [color:var(--story-ink)]">The rest of the night waits behind a doorway.</p>
+              </section>
             </div>
           )}
           <div className="h-[30svh]" />
         </div>
       </motion.div>
 
-      {/* After the story */}
+      {/* After the story (only once you've walked through a doorway) */}
+      {option && (
       <div className="bg-[hsl(var(--background))] px-4 pb-24 pt-20 sm:px-6">
         <div className="mx-auto max-w-3xl space-y-24">
           <ReflectionCard reflection={chapter.reflection} />
@@ -293,33 +377,39 @@ export default function ChapterPage() {
                 {stamped ? "Pressed into your Safarnama." : "Sourced history from tonight's journey. Stamp tonight's table to keep them in your Safarnama."}
               </p>
             </div>
-            {option ? (
-              <div className="mt-10 grid gap-6 sm:grid-cols-2">
-                {chapter.codex.filter((e) => e.unlock === "all" || e.unlock === option.id).map((e) => <CodexCard key={e.id} entry={e} />)}
-                {chapter.codex.some((e) => e.unlock !== "all" && e.unlock !== option.id) && (
-                  <CodexLockedSlot testId="codex-other-path-slot" reason="Another card waits behind the other doorway." />
-                )}
-              </div>
-            ) : (
-              <p className="mt-8 text-center font-serif italic text-[hsl(var(--date)/0.7)]">Choose a doorway in the story to uncover these.</p>
-            )}
+            <div className="mt-10 grid gap-6 sm:grid-cols-2">
+              {chapter.codex.filter((e) => e.unlock === "all" || walked.includes(e.unlock)).map((e) => <CodexCard key={e.id} entry={e} />)}
+              {chapter.codex.some((e) => e.unlock !== "all" && !walked.includes(e.unlock)) && (
+                <CodexLockedSlot testId="codex-other-path-slot" reason="Another card waits behind the other doorway." />
+              )}
+            </div>
           </section>
 
           <ImaginedNote items={chapter.imagined} />
 
-          <section className="text-center">
+          <section ref={tableRef} className="text-center">
             <Divider className="mx-auto max-w-xs" />
             <p className="mt-10 font-serif text-2xl italic text-[hsl(var(--date))]">The story ends here. The meal begins.</p>
-            {option ? (
-              <Link href={`/journey/${journey.id}/chapter/${chapter.id}/table`} data-testid="link-table" className="btn-ink mt-8">
-                Continue to Tonight's Table <Glyph name="arrow" size={18} />
-              </Link>
-            ) : (
-              <p className="mt-6 text-sm text-[hsl(var(--date)/0.75)]">Choose a doorway in the story first: your path decides your souvenir.</p>
-            )}
+            {(() => {
+              const all = dedupe(scene.collect);
+              const got = all.filter((c) => gathered.includes(basketKey(c.dishId, c.item)));
+              return all.length > 0 ? (
+                <p className="mx-auto mt-3 max-w-md text-sm text-[hsl(var(--date)/0.85)]" data-testid="text-basket-summary">
+                  {got.length === 0
+                    ? "You walked past every ingredient. Scroll back up and tap the glowing words to gather them, or head straight to the table."
+                    : got.length === all.length
+                      ? `You gathered all ${all.length} ingredients on the road: ${got.map((c) => c.label.toLowerCase()).join(", ")}.`
+                      : `You gathered ${got.map((c) => c.label.toLowerCase()).join(", ")} on the road. ${all.length - got.length} more ${all.length - got.length === 1 ? "is" : "are"} hidden in the story.`}
+                </p>
+              ) : null;
+            })()}
+            <Link href={`/journey/${journey.id}/chapter/${chapter.id}/table`} data-testid="link-table" className="btn-ink mt-8">
+              Continue to Tonight's Table <Glyph name="arrow" size={18} />
+            </Link>
           </section>
         </div>
       </div>
+      )}
     </article>
   );
 }
