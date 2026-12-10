@@ -126,5 +126,5 @@ export const stories: SafrStory[] = [
 export const publishedStories = () => [...stories.filter((s) => s.consent && !s.sample), ...stories.filter((s) => s.sample)];
 export const getStoryById = (id: string) => publishedStories().find((s) => s.id === id);
 
-/** Where families send their story. Replace with a Google Form or email link. */
-export const STORY_SUBMIT_URL = "mailto:?subject=My%20family%27s%20Safr%20Story";
+/** Families share their story through the in-app form at /stories/share (saved on the server). */
+export const STORY_SUBMIT_PATH = "/stories/share";

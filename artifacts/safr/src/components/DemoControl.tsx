@@ -4,6 +4,7 @@ import { journeys } from "@content/journeys";
 import { basketKey, resetProgress, updateProgress, useProgress } from "@/lib/progress";
 import { isDemoQuery, nightsAvailable, setDemoMode } from "@/lib/unlock";
 import { SCENES } from "@/lib/scenes";
+import { demoSeason, setDemoSeason } from "@/lib/seasons";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +16,7 @@ export function DemoControl({ variant = "light" }: { variant?: "light" | "dark" 
   const demo = isDemoQuery();
   const night = nightsAvailable(p);
   const touch = () => updateProgress((x) => ({ ...x })); // re-render listeners
+  const season = demoSeason();
 
   const actions: { id: string; label: string; hint: string; run: () => void }[] = [
     {
@@ -34,6 +36,16 @@ export function DemoControl({ variant = "light" }: { variant?: "light" | "dark" 
       run: () => {
         updateProgress((x) => ({ ...x, demoExtraNights: x.demoExtraNights + 1 }));
         toast({ title: `Night ${night + 1} has arrived` });
+      },
+    },
+    {
+      id: "season",
+      label: season === "ramadan" ? "It's Ramadan (pretend)" : "Pretend it's Ramadan",
+      hint: season === "ramadan" ? "Turn off to use today's real date" : "Stamping a night presses the Ramadan seal",
+      run: () => {
+        setDemoSeason(season === "ramadan" ? null : "ramadan");
+        touch();
+        toast({ title: season === "ramadan" ? "Back to today's date" : "It's Ramadan, for the demo", description: season === "ramadan" ? undefined : "Stamp any night to press the Ramadan seal." });
       },
     },
     {
@@ -70,6 +82,7 @@ export function DemoControl({ variant = "light" }: { variant?: "light" | "dark" 
       run: () => {
         resetProgress();
         setDemoMode(false);
+        setDemoSeason(null);
         touch();
         toast({ title: "Fresh start", description: "Your Safarnama is blank again." });
       },

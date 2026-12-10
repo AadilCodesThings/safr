@@ -4,13 +4,13 @@ import { journeys } from "@content/journeys";
 import { LockedTile } from "@/components/LockedTile";
 import { SafrStories } from "@/components/SafrStories";
 import { SafarnamaBook } from "@/components/SafarnamaBook";
+import { HeroCarousel } from "@/components/HeroCarousel";
 import { GiveLink } from "@/components/GiveLink";
 import { StampBadge } from "@/components/StampBadge";
-import { Skyline, Stars } from "@/components/Skyline";
 import { ArchImage, Divider, Glyph } from "@/components/ornament";
 import { useProgress } from "@/lib/progress";
 import { chapterStatus } from "@/lib/unlock";
-import { CROPS, STATIC_DUSK as K } from "@/lib/scenes";
+import { CROPS } from "@/lib/scenes";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -22,34 +22,8 @@ export default function Home() {
 
   return (
     <div>
-      {/* Hero: Baghdad at maghrib */}
-      <section className="relative h-[86svh] min-h-[560px] overflow-hidden" style={{ background: `linear-gradient(to bottom, ${K.top}, ${K.bottom} 80%)` }}>
-        <Stars opacity={0.25} count={40} />
-        <div className="absolute left-[70%] top-[64%] h-[30vmin] w-[30vmin] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40" style={{ background: `radial-gradient(circle, ${K.orb}, transparent 70%)` }} />
-        <div className="absolute left-[70%] top-[64%] h-[9vmin] w-[9vmin] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: K.orb }} />
-        <Skyline className="absolute inset-x-0 bottom-0 h-[58%] w-full" foreground="street" far={K.far} mid={K.mid} near={K.near} lamps={0.7} />
-        <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-start px-4 pt-[12svh] text-[#f7efe0] sm:px-6">
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 0.9 }} transition={{ duration: 1.2 }} className="font-serif text-lg italic">
-            A Ramadan journey for the whole family
-          </motion.p>
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.3, ease: EASE }}
-            className="mt-3 max-w-3xl text-6xl leading-[0.98] sm:text-8xl">
-            Every iftar is a journey.
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 0.9, y: 0 }} transition={{ delay: 0.3, duration: 1.2, ease: EASE }}
-            className="mt-6 max-w-lg text-lg leading-relaxed">
-            Each night of Ramadan, step into a city from Islamic history. Walk its streets at sunset, then bring its dish to your own table.
-          </motion.p>
-          {first && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6, duration: 1 }} className="mt-9">
-              <Link href={`/journey/${first.id}`} data-testid="link-hero-begin"
-                className="inline-flex items-center gap-3 bg-[#f7efe0] px-6 py-3.5 text-sm font-medium text-[#1d1715] transition-colors hover:bg-white">
-                Begin in {first.title.split(",")[0]} <Glyph name="arrow" size={18} />
-              </Link>
-            </motion.div>
-          )}
-        </div>
-      </section>
+      {/* Hero carousel: Baghdad at maghrib + Safr Stories campaign */}
+      <HeroCarousel firstJourney={first} />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Open tonight */}
@@ -90,7 +64,7 @@ export default function Home() {
         <Divider className="mx-auto max-w-md" />
 
         {/* Later nights */}
-        <section className="py-24">
+        <section id="later-nights" className="scroll-mt-20 py-24">
           <div className="text-center">
             <p className="eyebrow">Further along the road</p>
             <h2 className="mt-1 text-5xl">On later nights</h2>

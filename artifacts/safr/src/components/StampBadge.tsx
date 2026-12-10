@@ -10,15 +10,16 @@ type Props = {
   animate?: boolean;
   className?: string;
   testId?: string;
+  center?: string; // text in the middle, instead of the night's numeral
 };
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
 /** Eight-point star stamp. Ink = lapis impression, gold = matte gilt. */
-export function StampBadge({ variant, label, sub = "SAFR", size = 120, animate = false, className, testId }: Props) {
+export function StampBadge({ variant, label, sub = "SAFR", size = 120, animate = false, className, testId, center: centerText }: Props) {
   const id = (label + sub).replace(/[^a-z0-9]/gi, "") + variant;
   const nightNum = Number((sub.match(/\d+/) ?? [""])[0]);
-  const center = nightNum ? ROMAN[nightNum] ?? String(nightNum) : "";
+  const center = centerText ?? (nightNum ? ROMAN[nightNum] ?? String(nightNum) : "");
   const ink = "hsl(221 52% 30%)";
   const gold = "hsl(38 56% 47%)";
   const stroke = variant === "ink" ? ink : variant === "gold" ? gold : "hsl(20 30% 35% / 0.5)";
@@ -53,7 +54,7 @@ export function StampBadge({ variant, label, sub = "SAFR", size = 120, animate =
           </text>
         )}
         <circle r="23" fill="none" stroke={variant === "gold" ? "hsl(38 45% 96% / 0.7)" : stroke} strokeWidth="0.8" />
-        <text y="7" textAnchor="middle" fill={text} fontSize="20" fontFamily="Newsreader, serif" fontStyle="italic">
+        <text y={center.length > 3 ? 5 : 7} textAnchor="middle" fill={text} fontSize={center.length > 3 ? 13 : 20} fontFamily="Newsreader, serif" fontStyle="italic">
           {center}
         </text>
       </g>

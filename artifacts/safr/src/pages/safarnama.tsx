@@ -7,6 +7,7 @@ import { Corner, Divider, Glyph } from "@/components/ornament";
 import { codexUnlocked, pathsWalked, updateChapter, useProgress } from "@/lib/progress";
 import { shareIftar } from "@/lib/share";
 import { useToast } from "@/hooks/use-toast";
+import { currentSeason, hijriToday, SEASON_HINTS, SEASON_NAMES } from "@/lib/seasons";
 import { chapterStatus } from "@/lib/unlock";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,15 @@ export default function Safarnama() {
   const playableJourneys = journeys.filter((j) => j.status === "playable");
   const chapters = playableJourneys.flatMap((j) => j.chapters.map((c) => ({ j, c, st: chapterStatus(c, p), cp: p.chapters[c.id] })));
   const stampedCount = chapters.filter((x) => x.cp?.stamped).length;
+  const season = currentSeason();
+  const hYear = hijriToday()?.year ?? 1448;
+  const seasonYear = (p.seals ?? []).map((x) => Number(x.id.split("-").pop())).find((n) => n > 1000) ?? hYear;
+  const sealSlots = [
+    ...(["ramadan", "eid-al-fitr", "dhul-hijjah"] as const).map((id) => ({
+      id: `${id}-${seasonYear}`, name: SEASON_NAMES[id], sub: `${seasonYear} AH`, center: undefined as string | undefined, hint: SEASON_HINTS[id],
+    })),
+    { id: "storyteller", name: "Storyteller", sub: "SAFR STORIES", center: "✦", hint: "Share your family's story" },
+  ];
 
   const baghdad = playableJourneys.find((j) => j.id === "baghdad-950");
   const finalCh = baghdad?.chapters.find((c) => c.closingGift);
@@ -64,6 +74,24 @@ export default function Safarnama() {
             ))}
           </ul>
           <p className="mt-6 text-right font-serif text-xl italic text-[hsl(var(--lapis))]">Nur, al-Karkh</p>
+        </section>
+      )}
+
+      {p.story && (
+        <section data-testid="card-my-story" className="folio mx-auto mt-10 max-w-2xl px-9 py-12 sm:px-14">
+          <Corner className="absolute left-5 top-5 text-[hsl(var(--gold))]" />
+          <Corner className="absolute right-5 top-5 text-[hsl(var(--gold))]" flip="x" />
+          <div className="grid items-center gap-8 sm:grid-cols-[1fr_auto]">
+            <div>
+              <p className="eyebrow">Your family's page · Safr Stories</p>
+              <h2 className="mt-2 font-serif text-4xl">{p.story.name}</h2>
+              <p className="mt-1 text-sm text-[hsl(var(--date)/0.85)]">{p.story.from} → {p.story.now}</p>
+              <p className="mt-5 font-serif text-xl italic leading-relaxed">"{p.story.backHome.length > 180 ? p.story.backHome.slice(0, 180).trimEnd() + "…" : p.story.backHome}"</p>
+              <p className="mt-4 text-sm text-[hsl(var(--terracotta))]">{p.story.dish}</p>
+              <p className="mt-4 text-xs text-[hsl(var(--date)/0.65)]">Sent {new Date(p.story.at).toLocaleDateString(undefined, { month: "long", day: "numeric" })} · we'll check with you before it's published</p>
+            </div>
+            {p.story.photo && <img src={p.story.photo} alt="" className="arch mx-auto h-40 w-32 object-cover" />}
+          </div>
         </section>
       )}
 
@@ -145,6 +173,25 @@ export default function Safarnama() {
               </Link>
             ))}
           </section>
+          <section className="text-center" data-testid="section-seals">
+            <Divider className="mx-auto max-w-xs" />
+            <h2 className="mt-10 text-3xl">Seals of the year</h2>
+            <p className="mx-auto mt-2 max-w-md text-[hsl(var(--date)/0.8)]">Travel during the seasons to press their seals. {season ? `It's ${season.name} now.` : ""}</p>
+            <ul className="mt-10 grid grid-cols-2 gap-y-10 sm:grid-cols-4">
+              {sealSlots.map((slot) => {
+                const got = (p.seals ?? []).find((x) => x.id === slot.id);
+                return (
+                  <li key={slot.id} data-testid={`seal-${slot.id}`} className="flex flex-col items-center text-center">
+                    <StampBadge size={112} variant={got ? "gold" : "empty"} label={slot.name} sub={slot.sub} center={slot.center} animate={false} />
+                    <p className={cn("mt-3 font-serif text-lg", !got && "text-[hsl(var(--date)/0.55)]")}>{slot.name}</p>
+                    <p className="max-w-[11rem] text-xs text-[hsl(var(--date)/0.7)]">{got ? `Pressed ${new Date(got.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : slot.hint}</p>
+                    {!got && slot.id === "storyteller" && <Link href="/stories/share" className="ink-link mt-1 text-xs">Share your story</Link>}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
           <section className="text-center">
             <Divider className="mx-auto max-w-xs" />
             <h2 className="mt-10 text-3xl">Giving marks</h2>

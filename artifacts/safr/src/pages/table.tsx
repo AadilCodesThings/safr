@@ -9,7 +9,8 @@ import { downscaleImage, updateChapter, useProgress } from "@/lib/progress";
 import { chapterStatus } from "@/lib/unlock";
 import { CHAPTER_TINT, SCENES } from "@/lib/scenes";
 import { dedupe } from "@/components/StoryChrome";
-import { basketKey } from "@/lib/progress";
+import { addSeal, basketKey } from "@/lib/progress";
+import { currentSeason, sealId } from "@/lib/seasons";
 import { shareIftar } from "@/lib/share";
 import { GiveLink } from "@/components/GiveLink";
 import { useToast } from "@/hooks/use-toast";
@@ -51,10 +52,18 @@ export default function TablePage() {
     }
   };
 
+  const pressSeason = () => {
+    const season = currentSeason();
+    if (season && addSeal({ id: sealId(season), name: season.name, sub: `${season.year} AH` })) {
+      toast({ title: `${season.name} ${season.year} seal pressed`, description: "A seasonal seal now marks your Safarnama." });
+    }
+  };
+
   const stamp = () => {
     if (!option) return;
     updateChapter(chapter.id, { stamped: true, stampedAt: new Date().toISOString() });
     setJustStamped(true);
+    pressSeason();
   };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -66,6 +75,7 @@ export default function TablePage() {
       const data = await downscaleImage(f);
       const ok = updateChapter(chapter.id, { photo: data, stamped: true, stampedAt: cp.stampedAt ?? new Date().toISOString() });
       setJustStamped(true);
+      pressSeason();
       if (!ok) toast({ title: "Photo too large to keep", description: "Your device storage is full; the stamp stays ink for now.", variant: "destructive" });
     } catch {
       toast({ title: "That photo couldn't be read", description: "Try a different one.", variant: "destructive" });

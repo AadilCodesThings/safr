@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { publishedStories, STORY_SUBMIT_URL } from "@content/stories";
+import { publishedStories } from "@content/stories";
 import { StoryArt, SampleTag } from "./StoryArt";
 import { ArchOutline, Glyph } from "./ornament";
 
@@ -10,7 +10,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 export function SafrStories() {
   const list = publishedStories();
   return (
-    <section className="py-24" data-testid="section-safr-stories">
+    <section id="safr-stories" className="scroll-mt-20 py-24" data-testid="section-safr-stories">
       <div className="text-center">
         <p className="eyebrow">Celebrating Muslim immigrants in Canada</p>
         <h2 className="mt-1 text-5xl sm:text-6xl">Safr Stories</h2>
@@ -52,9 +52,10 @@ export function SafrStories() {
             <p className="eyebrow">Your family's story</p>
             <p className="mt-3 font-serif text-2xl leading-snug">Every family that crossed an ocean brought a recipe.</p>
             <p className="mt-3 text-sm text-[hsl(var(--date)/0.85)]">Tell us where you came from, what you cooked for iftar back home, and what it's become in Canada.</p>
-            <a href={STORY_SUBMIT_URL} data-testid="link-share-story" className="ink-link mt-6 inline-flex items-center justify-center gap-2 font-serif text-lg">
+            <Link href="/stories/share" data-testid="link-share-story" className="btn-ink mx-auto mt-6">
               Share your story <Glyph name="arrow" size={16} />
-            </a>
+            </Link>
+            <p className="mt-3 text-xs text-[hsl(var(--date)/0.7)]">Three short steps. A page in your Safarnama, and a Storyteller seal.</p>
           </div>
         </div>
       </div>

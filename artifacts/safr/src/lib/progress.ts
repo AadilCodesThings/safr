@@ -12,11 +12,19 @@ export type ChapterProgress = {
 
 export type GivingMark = { journeyId: string; label: string; at: string };
 
+/** A seal pressed into the Safarnama: seasonal (e.g. "ramadan-1448") or "storyteller". */
+export type Seal = { id: string; name: string; sub: string; at: string };
+
+/** The family's own Safr Story, as they sent it. */
+export type MyStory = { name: string; from: string; now: string; dish: string; backHome: string; photo?: string; at: string; status: "sent" };
+
 export type Progress = {
   startDate: string;
   demoExtraNights: number;
   chapters: Record<string, ChapterProgress>;
   giving: GivingMark[];
+  seals?: Seal[];
+  story?: MyStory;
 };
 
 const KEY = "safr.progress.v1";
@@ -136,3 +144,14 @@ export function codexUnlocked(entry: { unlock: string }, cp?: ChapterProgress): 
 }
 
 export const basketKey = (dishId: string, item: string) => `${dishId}::${item}`;
+
+/** Press a seal once; returns true if it was new. */
+export function addSeal(seal: Omit<Seal, "at">): boolean {
+  let added = false;
+  updateProgress((p) => {
+    if ((p.seals ?? []).some((x) => x.id === seal.id)) return p;
+    added = true;
+    return { ...p, seals: [...(p.seals ?? []), { ...seal, at: new Date().toISOString() }] };
+  });
+  return added;
+}
