@@ -1,60 +1,46 @@
 import { motion } from "framer-motion";
-import { journeys } from "@content/journeys";
-import { useProgress } from "@/lib/progress";
-import { chapterStatus } from "@/lib/unlock";
-import { CROPS } from "@/lib/scenes";
-import { StampBadge } from "./StampBadge";
-import { ArchImage, Corner } from "./ornament";
 
-/** An open passport-cookbook, drawn with the family's real stamps. */
-export function SafarnamaBook() {
-  const p = useProgress();
-  const j = journeys.find((x) => x.status === "playable");
-  const statuses = j?.chapters.map((c) => chapterStatus(c, p)) ?? [];
-  const page = "relative bg-[#f6f0e4] px-5 py-6 sm:px-9 sm:py-9";
+/** A small emblem: a closed journal with a lapis cover, gold arch and eight-point star. */
+export function SafarnamaBook({ size = 132 }: { size?: number }) {
+  const gold = "hsl(38 56% 47%)";
+  const lapis = "hsl(221 52% 26%)";
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 30, rotateX: 8 }}
-      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-      className="relative mx-auto w-full max-w-3xl [perspective:1400px]"
+    <motion.svg
+      viewBox="0 0 120 140"
+      width={size}
+      height={(size * 140) / 120}
+      initial={{ opacity: 0, y: 12, rotate: -4 }}
+      whileInView={{ opacity: 1, y: 0, rotate: -4 }}
+      viewport={{ once: true, amount: 0.6 }}
+      transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
       data-testid="illustration-safarnama-book"
+      aria-hidden
     >
-      {/* cover peeking out behind the pages */}
-      <div className="absolute -inset-x-3 -bottom-3 top-2 bg-[hsl(var(--lapis))] shadow-[0_30px_60px_-30px_rgba(20,12,8,0.6)] sm:-inset-x-4" />
-      <div className="relative grid grid-cols-2">
-        {/* left page */}
-        <div className={page + " [transform:rotateY(4deg)] origin-right"}>
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[rgba(60,35,20,0.16)] to-transparent" />
-          <Corner className="absolute left-3 top-3 text-[hsl(var(--gold))]" />
-          <p className="font-serif text-xs italic text-[hsl(var(--date)/0.75)] sm:text-sm">The first page · {j?.title}</p>
-          <ArchImage crop={CROPS.baghdad} aspect={1.25} outline={false} className="mx-auto mt-4 aspect-[100/125] w-[60%]" />
-          <div className="mt-4 space-y-1.5">
-            {["Dates & Julab", "Sikbaj", "Harees", "Lauzinaj"].map((d) => (
-              <p key={d} className="border-b border-dotted border-[hsl(var(--date)/0.3)] pb-1 font-serif text-xs italic sm:text-base">{d}</p>
-            ))}
-          </div>
-        </div>
-        {/* right page */}
-        <div className={page + " [transform:rotateY(-4deg)] origin-left"}>
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-[rgba(60,35,20,0.18)] to-transparent" />
-          <Corner className="absolute right-3 top-3 text-[hsl(var(--gold))]" flip="x" />
-          <p className="text-right font-serif text-xs italic text-[hsl(var(--date)/0.75)] sm:text-sm">Stamps</p>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-1 sm:mt-6">
-            {j?.chapters.map((c, i) => (
-              <StampBadge key={c.id} size={86} label={c.title} sub={`NIGHT ${c.number}`}
-                variant={statuses[i] === "gold" ? "gold" : statuses[i] === "ink" ? "ink" : "empty"} />
-            ))}
-          </div>
-          <div className="mt-4 space-y-2 sm:mt-6">
-            {[0, 1, 2].map((i) => <div key={i} className="h-px bg-[hsl(var(--date)/0.2)]" />)}
-          </div>
-          <p className="mt-4 text-center font-serif text-xs italic text-[hsl(var(--terracotta))] sm:text-sm">
-            {statuses.filter((s) => s === "ink" || s === "gold").length} of {statuses.length} nights pressed
-          </p>
-        </div>
-      </div>
-    </motion.div>
+      {/* page block */}
+      <rect x="20" y="16" width="88" height="114" rx="2" fill="#efe6d4" />
+      {[0, 1, 2, 3].map((i) => (
+        <line key={i} x1="104" y1={22 + i * 2.4} x2="104" y2={124 - i * 2.4} stroke="hsl(20 30% 45% / 0.25)" strokeWidth="0.6" transform={`translate(${i * 1.3} 0)`} />
+      ))}
+      {/* cover */}
+      <rect x="12" y="10" width="90" height="118" rx="3" fill={lapis} />
+      <rect x="12" y="10" width="9" height="118" rx="2" fill="hsl(221 52% 20%)" />
+      {/* gold frame and arch */}
+      <rect x="27" y="18" width="68" height="102" fill="none" stroke={gold} strokeWidth="0.9" />
+      <path d="M36 112V58C36 44 48 37 61 33C74 37 86 44 86 58V112Z" fill="none" stroke={gold} strokeWidth="1.1" />
+      {/* eight-point star */}
+      <g transform="translate(61 72)" fill="none" stroke={gold} strokeWidth="1.1">
+        <rect x="-11" y="-11" width="22" height="22" />
+        <rect x="-11" y="-11" width="22" height="22" transform="rotate(45)" />
+        <circle r="4.5" fill={gold} stroke="none" />
+      </g>
+      {/* title rule */}
+      <line x1="46" y1="100" x2="76" y2="100" stroke={gold} strokeWidth="0.8" />
+      <line x1="50" y1="104" x2="72" y2="104" stroke={gold} strokeWidth="0.6" opacity="0.6" />
+      {/* ribbon bookmark */}
+      <path d="M78 128V138L82 134.5L86 138V128Z" fill="hsl(16 55% 44%)" />
+      {/* strap */}
+      <rect x="98" y="62" width="10" height="16" rx="1.5" fill="hsl(20 38% 24%)" />
+      <circle cx="104" cy="70" r="1.6" fill={gold} />
+    </motion.svg>
   );
 }

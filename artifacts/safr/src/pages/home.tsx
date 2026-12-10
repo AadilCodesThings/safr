@@ -126,20 +126,16 @@ export default function Home() {
       )}
 
       {/* Your Safarnama */}
-      <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
-        <div className="grid items-center gap-16 md:grid-cols-[6fr_5fr]">
-          <SafarnamaBook />
-          <div>
-            <p className="eyebrow">Passport · cookbook · travel account</p>
-            <h2 className="mt-2 text-5xl sm:text-6xl">Your Safarnama</h2>
-            <p className="mt-5 max-w-md text-lg leading-relaxed text-[hsl(var(--date))]">
-              Every night on the road leaves something behind: a stamp, a souvenir, a page of history, and the dishes your family cooked. By Eid, it's a family cookbook of your own.
-            </p>
-            <Link href="/safarnama" data-testid="link-safarnama-cta" className="btn-ink mt-8">
-              Open your Safarnama <Glyph name="arrow" size={18} />
-            </Link>
-          </div>
-        </div>
+      <section className="mx-auto max-w-2xl px-4 py-24 text-center sm:px-6">
+        <div className="flex justify-center"><SafarnamaBook /></div>
+        <p className="eyebrow mt-8">Passport · cookbook · travel account</p>
+        <h2 className="mt-2 text-5xl sm:text-6xl">Your Safarnama</h2>
+        <p className="mx-auto mt-5 max-w-lg text-lg leading-relaxed text-[hsl(var(--date))]">
+          Every night on the road leaves something behind: a stamp, a souvenir, a page of history, and the dishes your family cooked. By Eid, it's a family cookbook of your own.
+        </p>
+        <Link href="/safarnama" data-testid="link-safarnama-cta" className="btn-ink mt-8">
+          Open your Safarnama <Glyph name="arrow" size={18} />
+        </Link>
       </section>
     </div>
   );
