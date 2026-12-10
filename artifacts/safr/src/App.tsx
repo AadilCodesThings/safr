@@ -11,6 +11,7 @@ import ChapterPage from '@/pages/chapter';
 import Safarnama from '@/pages/safarnama';
 import JourneyComplete from '@/pages/journey-complete';
 import TablePage from '@/pages/table';
+import StoryPage from '@/pages/story';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -29,6 +30,7 @@ function Router() {
             <Route path="/" component={Home} />
             <Route path="/safarnama" component={Safarnama} />
             <Route path="/journey/:journeyId/complete" component={JourneyComplete} />
+            <Route path="/stories/:storyId" component={StoryPage} />
             <Route path="/journey/:journeyId/chapter/:chapterId/table" component={TablePage} />
             <Route path="/journey/:journeyId/chapter/:chapterId" component={ChapterPage} />
             <Route path="/journey/:journeyId" component={JourneyPage} />
