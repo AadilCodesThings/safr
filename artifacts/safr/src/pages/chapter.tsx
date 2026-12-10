@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Camera, Moon, Pause, Play, Square, Volume2 } from "lucide-react";
-import { getChapterById, getDishById } from "@content/journeys";
+import { ArrowLeft, ArrowRight, Camera, Feather, Moon, Pause, Play, Square, Volume2 } from "lucide-react";
+import { getChapterById, getDishById, type Dish } from "@content/journeys";
 import { ChoiceCard } from "@/components/ChoiceCard";
 import { ReflectionCard } from "@/components/ReflectionCard";
-import { KnowImaginedPanel } from "@/components/KnowImaginedPanel";
+import { CodexPanel, ImaginedNote } from "@/components/CodexPanel";
 import { RecipeCard } from "@/components/RecipeCard";
 import { IngredientList } from "@/components/IngredientList";
 import { StampBadge } from "@/components/StampBadge";
+import { GlossaryText, stripGlossaryMarkup } from "@/components/GlossaryText";
 import { downscaleImage, updateChapter, useProgress } from "@/lib/progress";
 import { asset, chapterStatus } from "@/lib/unlock";
 import { useToast } from "@/hooks/use-toast";
@@ -45,11 +46,28 @@ export default function ChapterPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [justStamped, setJustStamped] = useState(false);
-  const narration = useNarration(found ? found.chapter.story.join(" ") : "");
+
+  const chapterProgress = found ? p.chapters[found.chapter.id] ?? {} : {};
+  const selectedOpt = found
+    ? found.chapter.choice.options.find((o) => o.id === chapterProgress.choiceId)
+    : undefined;
+
+  const narrationText = found
+    ? stripGlossaryMarkup(
+        [
+          ...found.chapter.story,
+          ...(selectedOpt ? selectedOpt.scene : []),
+          ...found.chapter.closing,
+        ].join(" "),
+      )
+    : "";
+  const narration = useNarration(narrationText);
 
   if (!found) return <NotFound />;
   const { journey, chapter } = found;
-  const dish = getDishById(chapter.dishId);
+  const chapterDishes = chapter.dishIds
+    .map((id) => getDishById(id))
+    .filter((d): d is Dish => !!d);
   const status = chapterStatus(chapter, p);
   const cp = p.chapters[chapter.id] ?? {};
   const stamped = !!cp.stamped;
@@ -71,7 +89,7 @@ export default function ChapterPage() {
     if (!option) return;
     updateChapter(chapter.id, { stamped: true, stampedAt: new Date().toISOString() });
     setJustStamped(true);
-    toast({ title: "Ink stamp pressed", description: `${option.souvenir.name} is in your Safarnama.` });
+    toast({ title: "Ink stamp pressed", description: `${option.souvenir.name} and new Codex cards are in your Safarnama.` });
   };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -101,7 +119,7 @@ export default function ChapterPage() {
         </div>
         <div className="relative mx-auto -mt-36 max-w-2xl px-4 sm:px-6">
           <Link href={`/journey/${journey.id}`} data-testid="link-back-journey" className="inline-flex items-center gap-1 text-sm text-[hsl(var(--date))]"><ArrowLeft className="h-4 w-4" /> {journey.title}</Link>
-          <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.22em] text-[hsl(var(--saffron))]">Chapter {chapter.number} · {journey.title.replace(",", " ·")} CE</p>
+          <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.22em] text-[hsl(var(--saffron))]">Chapter {chapter.number} · {chapter.setting}</p>
           <h1 className="mt-2 text-5xl font-semibold leading-[0.95] sm:text-6xl" data-testid="text-chapter-title">{chapter.title}</h1>
         </div>
       </header>
@@ -125,19 +143,64 @@ export default function ChapterPage() {
             ) : (
               <span className="text-xs italic text-muted-foreground">Read-aloud isn't available in this browser — gather close and read together.</span>
             )}
+            <span className="ml-auto text-xs text-muted-foreground">Tap highlighted words for their meaning</span>
           </div>
           <div className="space-y-5 font-display text-[1.15rem] leading-[1.8]" data-testid="text-story">
             {chapter.story.map((para, i) => (
-              <p key={i} className={i === 0 ? "drop-cap" : undefined}>{para}</p>
+              <p key={i} className={i === 0 ? "drop-cap" : "clear-left"}>
+                <GlossaryText text={para} />
+              </p>
             ))}
           </div>
         </section>
 
-        <ChoiceCard choice={chapter.choice} selectedId={cp.choiceId} locked={stamped} onSelect={(id) => !stamped && updateChapter(chapter.id, { choiceId: id })} />
+        <ChoiceCard
+          choice={chapter.choice}
+          selectedId={cp.choiceId}
+          locked={stamped}
+          onSelect={(id) => !stamped && updateChapter(chapter.id, { choiceId: id })}
+        />
+
+        {option ? (
+          <motion.section
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            data-testid="text-closing"
+            className="space-y-5 font-display text-[1.15rem] leading-[1.8]"
+          >
+            {chapter.closing.map((para, i) => (
+              <p key={i}>
+                <GlossaryText text={para} />
+              </p>
+            ))}
+          </motion.section>
+        ) : (
+          <p className="rounded-xl border border-dashed border-[hsl(var(--border))] p-4 text-center text-sm italic text-muted-foreground">
+            Choose a path above to read the closing moment before Maghrib.
+          </p>
+        )}
+
         <ReflectionCard reflection={chapter.reflection} />
-        <KnowImaginedPanel data={chapter.knowVsImagined} sources={journey.sources} />
-        {dish && <RecipeCard dish={dish} />}
-        {dish && <IngredientList ingredients={dish.ingredients} />}
+
+        <CodexPanel
+          entries={chapter.codex}
+          stamped={stamped}
+          selectedChoiceId={cp.choiceId}
+        />
+
+        {chapterDishes.map((dish, idx) => (
+          <div key={dish.id} className="space-y-6">
+            <RecipeCard
+              dish={dish}
+              heading={chapterDishes.length > 1 ? `Tonight's dishes · ${idx + 1} of ${chapterDishes.length}` : "Tonight's dish"}
+            />
+            <IngredientList
+              ingredients={dish.ingredients}
+              dishName={chapterDishes.length > 1 ? dish.name : undefined}
+            />
+          </div>
+        ))}
 
         <section data-testid="section-stamp" className="relative overflow-hidden rounded-2xl border-2 border-dashed border-[hsl(var(--lapis)/0.35)] p-6 text-center sm:p-8">
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--saffron))]">Stamp it</p>
@@ -147,7 +210,7 @@ export default function ChapterPage() {
           </div>
           {!stamped ? (
             <>
-              <p className="text-sm text-muted-foreground">{option ? "Finished reading together? Press your ink stamp." : "Choose a path above to receive your souvenir, then stamp."}</p>
+              <p className="text-sm text-muted-foreground">{option ? "Finished reading together? Press your ink stamp to collect your souvenir and Codex cards." : "Choose a path above to receive your souvenir, then stamp."}</p>
               <button data-testid="button-stamp" disabled={!option} onClick={stamp}
                 className="mt-4 rounded-full bg-[hsl(var(--lapis))] px-6 py-3 font-medium text-[hsl(var(--primary-foreground))] transition-transform active:scale-95 disabled:opacity-40">
                 Press the ink stamp
@@ -157,6 +220,15 @@ export default function ChapterPage() {
             <>
               <p className="font-display text-xl font-semibold">{status === "gold" ? "Cooked, shared, gilded." : "Stamped in ink."}</p>
               <p className="mt-1 text-sm text-muted-foreground">{status === "gold" ? "Your dish photo turned this stamp to gold." : "Cooked tonight's dish? Add a photo to turn the stamp gold."}</p>
+              {chapter.closingGift && (
+                <div className="mx-auto mt-4 flex max-w-md items-center gap-3 rounded-xl border border-[hsl(var(--saffron)/0.6)] bg-[hsl(42_62%_98%)] p-3 text-left">
+                  <Feather className="h-5 w-5 shrink-0 text-[hsl(var(--lapis))]" />
+                  <div>
+                    <p className="text-sm font-semibold">{chapter.closingGift.title} added to your Safarnama</p>
+                    <p className="text-xs text-muted-foreground">{chapter.closingGift.description}</p>
+                  </div>
+                </div>
+              )}
               {cp.photo && <img src={cp.photo} alt="Your dish" data-testid="img-dish-photo" className="mx-auto mt-4 max-h-64 rounded-xl border-4 border-[hsl(42_62%_97%)] shadow-lg rotate-1" />}
             </>
           )}
@@ -167,12 +239,14 @@ export default function ChapterPage() {
           </button>
         </section>
 
+        <ImaginedNote items={chapter.imagined} />
+
         {stamped && (
           <div className="flex justify-end">
             {next ? (
               <Link href={`/journey/${journey.id}`} data-testid="link-next" className="inline-flex items-center gap-2 font-display text-lg text-[hsl(var(--lapis))]">Chapter {next.number} awaits <ArrowRight className="h-4 w-4" /></Link>
             ) : (
-              <Link href={`/journey/${journey.id}/complete`} data-testid="link-complete" className="inline-flex items-center gap-2 font-display text-lg text-[hsl(var(--lapis))]">Host the full night <ArrowRight className="h-4 w-4" /></Link>
+              <Link href={`/journey/${journey.id}/complete`} data-testid="link-complete" className="inline-flex items-center gap-2 font-display text-lg text-[hsl(var(--lapis))]">{journey.fullMenu.title} <ArrowRight className="h-4 w-4" /></Link>
             )}
           </div>
         )}

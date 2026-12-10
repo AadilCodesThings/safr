@@ -1,7 +1,7 @@
 import { Link, useParams } from "wouter";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Moon, Sparkles } from "lucide-react";
-import { getDishById, getJourneyById } from "@content/journeys";
+import { getDishById, getJourneyById, type Dish } from "@content/journeys";
 import { StampBadge } from "@/components/StampBadge";
 import { useProgress } from "@/lib/progress";
 import { asset, chapterStatus, journeyComplete, nightsAvailable } from "@/lib/unlock";
@@ -23,14 +23,25 @@ export default function JourneyPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--background))] via-[hsl(var(--background)/0.2)] to-transparent" />
       </div>
       <div className="relative mx-auto -mt-28 max-w-3xl px-4 sm:px-6">
-        <Link href="/" data-testid="link-back-home" className="inline-flex items-center gap-1 text-sm text-[hsl(var(--date))]"><ArrowLeft className="h-4 w-4" /> All journeys</Link>
+        <Link href="/" data-testid="link-back-home" className="inline-flex items-center gap-1 text-sm text-[hsl(var(--date))]">
+          <ArrowLeft className="h-4 w-4" /> All journeys
+        </Link>
         <h1 className="mt-2 text-5xl font-semibold leading-none sm:text-6xl">{journey.title}</h1>
         <p className="mt-2 font-display text-xl italic text-[hsl(var(--date))]">{journey.subtitle}</p>
+        {journey.guide && (
+          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[hsl(var(--lapis))]">Your guide · {journey.guide.name}:</span>{" "}
+            {journey.guide.description}
+          </p>
+        )}
 
         <ol className="mt-10 space-y-4">
           {journey.chapters.map((c, i) => {
             const st = chapterStatus(c, p);
-            const dish = getDishById(c.dishId);
+            const chapterDishes = c.dishIds
+              .map((id) => getDishById(id))
+              .filter((d): d is Dish => !!d);
+            const dishLabel = chapterDishes.map((d) => d.name).join(" & ");
             const body = (
               <div className="flex items-center gap-4 p-4 sm:gap-6 sm:p-5">
                 <div className="shrink-0">
@@ -47,7 +58,11 @@ export default function JourneyPage() {
                     Chapter {c.number} · {st === "locked" ? `${STATUS_LABEL.locked} ${c.number}` : STATUS_LABEL[st]}
                   </p>
                   <h3 className="mt-1 text-2xl font-semibold leading-tight">{c.title}</h3>
-                  {dish && <p className="mt-1 text-sm text-muted-foreground">Tonight's dish: {dish.name}</p>}
+                  {dishLabel && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Tonight's {chapterDishes.length > 1 ? "dishes" : "dish"}: {dishLabel}
+                    </p>
+                  )}
                 </div>
                 {st !== "locked" && <ArrowRight className="h-5 w-5 shrink-0 text-[hsl(var(--lapis))]" />}
               </div>
@@ -57,7 +72,9 @@ export default function JourneyPage() {
                 {st === "locked" ? (
                   <div data-testid={`row-chapter-${c.id}`} className="rounded-2xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--accent)/0.3)]">
                     {body}
-                    <p className="px-5 pb-4 text-xs italic text-muted-foreground">Rest tonight. This chapter will be waiting {c.number - night === 1 ? "tomorrow" : `in ${c.number - night} nights`}.</p>
+                    <p className="px-5 pb-4 text-xs italic text-muted-foreground">
+                      Rest tonight. This chapter will be waiting {c.number - night === 1 ? "tomorrow" : `in ${c.number - night} nights`}.
+                    </p>
                   </div>
                 ) : (
                   <Link href={`/journey/${journey.id}/chapter/${c.id}`} data-testid={`link-chapter-${c.id}`} className="block rounded-2xl paper-card transition-transform hover:-translate-y-0.5">
@@ -75,7 +92,7 @@ export default function JourneyPage() {
               <Sparkles className="h-6 w-6" />
               <div>
                 <p className="font-display text-xl font-semibold">Journey complete</p>
-                <p className="text-sm">Your full iftar menu is unlocked.</p>
+                <p className="text-sm">{journey.fullMenu.title} is unlocked.</p>
               </div>
             </div>
             <ArrowRight className="h-5 w-5" />

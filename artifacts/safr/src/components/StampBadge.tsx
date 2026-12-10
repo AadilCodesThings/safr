@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Compass, Feather, Flame, Flower2, Moon, Utensils, Waves, type LucideIcon } from "lucide-react";
+import { Compass, Feather, Flame, Flower2, Leaf, Moon, ScrollText, Sprout, Utensils, Waves, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const SOUVENIR_ICONS: Record<string, LucideIcon> = {
@@ -9,6 +9,12 @@ export const SOUVENIR_ICONS: Record<string, LucideIcon> = {
   flame: Flame,
   feather: Feather,
   compass: Compass,
+  "🌴": Sprout,
+  "📜": ScrollText,
+  "🌿": Leaf,
+  "✒️": Feather,
+  "🥄": Utensils,
+  "🪔": Flame,
 };
 
 type Props = {

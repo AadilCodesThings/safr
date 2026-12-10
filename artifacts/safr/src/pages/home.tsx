@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { ArrowRight, BookMarked } from "lucide-react";
-import { JOURNEYS } from "@content/journeys";
+import { journeys } from "@content/journeys";
 import { LockedTile } from "@/components/LockedTile";
 import { StampBadge } from "@/components/StampBadge";
 import { useProgress } from "@/lib/progress";
@@ -9,8 +9,8 @@ import { asset, chapterStatus } from "@/lib/unlock";
 
 export default function Home() {
   const p = useProgress();
-  const playable = JOURNEYS.filter((j) => j.status === "playable");
-  const locked = JOURNEYS.filter((j) => j.status === "locked");
+  const playable = journeys.filter((j) => j.status === "playable");
+  const locked = journeys.filter((j) => j.status === "locked");
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
       <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="pb-8 pt-10 sm:pt-16">

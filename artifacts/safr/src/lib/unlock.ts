@@ -2,10 +2,16 @@ import type { Chapter, Journey } from "@content/journeys";
 import type { Progress } from "./progress";
 
 const DAY = 86_400_000;
+const DEMO_SESSION_KEY = "safr.demo.v1";
 
 export function isDemoQuery(): boolean {
   try {
-    return new URLSearchParams(window.location.search).get("demo") === "1";
+    const hasParam = new URLSearchParams(window.location.search).get("demo") === "1";
+    if (hasParam) {
+      sessionStorage.setItem(DEMO_SESSION_KEY, "1");
+      return true;
+    }
+    return sessionStorage.getItem(DEMO_SESSION_KEY) === "1";
   } catch {
     return false;
   }

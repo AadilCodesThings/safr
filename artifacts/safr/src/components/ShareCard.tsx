@@ -16,7 +16,9 @@ export const ShareCard = forwardRef<HTMLDivElement, Props>(function ShareCard({ 
       <div className="relative">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[hsl(224_58%_30%)]">Safr · Safarnama</p>
         <h3 className="mt-3 text-4xl font-semibold leading-none">{journey.title}</h3>
-        <p className="mt-2 font-display italic">We hosted a night in {journey.title.split(",")[0]}.</p>
+        <p className="mt-2 font-display italic">
+          {journey.fullMenu.shareLine || `We hosted a night in ${journey.title.split(",")[0]}.`}
+        </p>
         <div className="my-5 flex justify-center gap-1">
           {journey.chapters.map((c, i) => (
             <StampBadge key={c.id} variant={i < goldCount ? "gold" : "ink"} label={c.title} sub={`NIGHT ${c.number}`} size={92} />
@@ -25,7 +27,7 @@ export const ShareCard = forwardRef<HTMLDivElement, Props>(function ShareCard({ 
         <ul className="space-y-1.5 text-sm">
           {dishes.map((d) => (
             <li key={d.id} className="flex justify-between gap-3 border-b border-dashed border-[hsl(18_30%_50%/0.3)] pb-1.5">
-              <span>{d.name.split(" (")[0]}</span>
+              <span>{d.name}</span>
               <span className="font-arabic text-[hsl(224_58%_30%)]">{d.nameArabic}</span>
             </li>
           ))}

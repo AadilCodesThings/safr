@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import type { Chapter } from "@content/journeys";
 import { SouvenirIcon } from "./StampBadge";
+import { GlossaryText } from "./GlossaryText";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -56,7 +57,9 @@ export function ChoiceCard({ choice, selectedId, locked, onSelect }: Props) {
           >
             <div className="space-y-4 border-l-2 border-[hsl(var(--saffron))] pl-4 font-display text-[1.07rem] leading-relaxed">
               {selected.scene.map((p, i) => (
-                <p key={i}>{p}</p>
+                <p key={i}>
+                  <GlossaryText text={p} />
+                </p>
               ))}
             </div>
             <div className="mt-5 flex items-center gap-3 rounded-xl border border-dashed border-[hsl(var(--saffron)/0.6)] bg-[hsl(var(--accent)/0.5)] p-3">
