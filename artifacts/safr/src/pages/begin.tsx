@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import { getDishById, journeys, type Journey } from "@content/journeys";
@@ -22,6 +22,9 @@ const LAYOUT: Record<string, { stars: Pt[]; label: Pt; labelAlign?: "start" | "m
     label: [500, 54],
   },
 };
+// Order around the rotating sky (Baghdad starts in the middle, with neighbours on both sides)
+const SKY_ORDER = ["cordoba-1000", "baghdad-950", "storytime-cairo-baker", "ramadan-route"];
+const skyJourneys = () => SKY_ORDER.map((id) => journeys.find((j) => j.id === id)).filter((j): j is Journey => !!j);
 const LATER_NIGHTS: Record<string, number> = { "cordoba-1000": 5, "storytime-cairo-baker": 4, "ramadan-route": 30 };
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII"];
 const GOLD = "#e7c27c";
@@ -137,6 +140,97 @@ function Constellation({ j, selected, dimmed, onSelect }: { j: Journey; selected
   );
 }
 
+/** Bounding box of a constellation (stars + label), for fitting it into the rotating sky. */
+function boxOf(id: string) {
+  const L = LAYOUT[id];
+  const xs = [...L.stars.map((s) => s[0]), L.label[0] - 90, L.label[0] + 90];
+  const ys = [...L.stars.map((s) => s[1]), L.label[1] + 22];
+  const minX = Math.min(...xs) - 50, maxX = Math.max(...xs) + 60, minY = Math.min(...ys) - 70, maxY = Math.max(...ys) + 20;
+  return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: maxX - minX, h: maxY - minY };
+}
+
+/**
+ * Phones: the sky rotates. Constellations sit on an arc around the pole; swipe and the
+ * whole sky turns, bringing the next constellation up to the centre.
+ */
+function RotatingSky({ index, onIndex }: { index: number; onIndex: (i: number) => void }) {
+  const W = 420, H = 380;
+  const STEP = 34; // degrees between constellations on the arc
+  const R = 420; // radius of the arc
+  const list = skyJourneys();
+  const n = list.length;
+  return (
+    <div className="relative" data-testid="sky-rotating">
+      <motion.div
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.25}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < -40 || info.velocity.x < -300) onIndex(Math.min(n - 1, index + 1));
+          else if (info.offset.x > 40 || info.velocity.x > 300) onIndex(Math.max(0, index - 1));
+        }}
+        className="touch-pan-y cursor-grab active:cursor-grabbing"
+      >
+        <svg viewBox={`${-W / 2} ${-H / 2} ${W} ${H}`} className="h-auto w-full" data-testid="sky-map">
+          {/* faint orbit the constellations travel along */}
+          <circle cx="0" cy={R - 20} r={R} fill="none" stroke={GOLD} strokeOpacity="0.12" strokeDasharray="2 6" />
+          {list.map((j, i) => {
+            const b = boxOf(j.id);
+            const fit = j.id === "ramadan-route" ? Math.min(400 / b.w, 260 / b.h) : Math.min(270 / b.w, 240 / b.h);
+            const off = i - index;
+            const a = (off * STEP * Math.PI) / 180;
+            const x = R * Math.sin(a);
+            const y = R - 20 - R * Math.cos(a) + -20;
+            const focus = off === 0;
+            return (
+              <motion.g
+                key={j.id}
+                initial={false}
+                animate={{ x, y, rotate: off * STEP * 0.6, scale: focus ? 1 : 0.55, opacity: Math.abs(off) > 1 ? 0 : focus ? 1 : 0.45 }}
+                transition={{ type: "spring", stiffness: 120, damping: 20 }}
+                style={{ pointerEvents: Math.abs(off) > 1 ? "none" : "auto" }}
+              >
+                <g transform={`scale(${fit}) translate(${-b.cx} ${-b.cy})`}>
+                  <Constellation j={j} selected={focus} dimmed={false} onSelect={() => onIndex(i)} />
+                </g>
+              </motion.g>
+            );
+          })}
+        </svg>
+      </motion.div>
+
+      <div className="mt-1 flex items-center justify-center gap-5">
+        <button onClick={() => onIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label="Previous constellation"
+          className="p-2 opacity-80 disabled:opacity-25" data-testid="button-sky-prev">
+          <Glyph name="back" size={18} />
+        </button>
+        <div className="flex items-center gap-2.5">
+          {list.map((j, i) => (
+            <button key={j.id} onClick={() => onIndex(i)} aria-label={j.title} className="p-0.5 text-[#e7c27c]">
+              <Star8 size={i === index ? 13 : 9} filled={i === index} />
+            </button>
+          ))}
+        </div>
+        <button onClick={() => onIndex(Math.min(n - 1, index + 1))} disabled={index === n - 1} aria-label="Next constellation"
+          className="p-2 opacity-80 disabled:opacity-25" data-testid="button-sky-next">
+          <Glyph name="arrow" size={18} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function useIsWide() {
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1024px)");
+    const on = () => setWide(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
 function starPoints(R: number, r: number) {
   return Array.from({ length: 16 }, (_, i) => {
     const a = -Math.PI / 2 + (i * Math.PI) / 8;
@@ -247,15 +341,8 @@ export default function BeginPage() {
   const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const [selectedId, setSelectedId] = useState<string>(params.get("j") ?? "baghdad-950");
   const selected = useMemo(() => journeys.find((j) => j.id === selectedId) ?? journeys[0], [selectedId]);
-  const skyRef = useRef<HTMLDivElement>(null);
-  // On narrow screens the sky pans sideways: keep the chosen constellation in view.
-  useEffect(() => {
-    const el = skyRef.current;
-    const L = LAYOUT[selectedId];
-    if (!el || !L || el.scrollWidth <= el.clientWidth) return;
-    const cx = L.stars.reduce((a, s2) => a + s2[0], 0) / L.stars.length;
-    el.scrollTo({ left: (cx / 1000) * el.scrollWidth - el.clientWidth / 2, behavior: "smooth" });
-  }, [selectedId]);
+  const wide = useIsWide();
+  const index = Math.max(0, skyJourneys().findIndex((j) => j.id === selected.id));
 
   return (
     <div className="relative min-h-[100svh] overflow-hidden text-[#f7efe0]" style={{ background: "radial-gradient(ellipse at 50% 120%, #3a2f5c 0%, #171a34 45%, #0b0d1e 100%)" }}>
@@ -273,13 +360,15 @@ export default function BeginPage() {
       </div>
 
       <div className="relative z-10 mx-auto grid max-w-7xl gap-6 px-2 pb-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center">
-        <div ref={skyRef} className="-mx-2 overflow-x-auto [scrollbar-width:none] lg:mx-0 lg:overflow-visible">
-        <svg viewBox="0 0 1000 620" className="h-auto w-[820px] max-w-none sm:w-full sm:max-w-full" data-testid="sky-map">
-          {journeys.map((j) => (
-            <Constellation key={j.id} j={j} selected={j.id === selected.id} dimmed={j.id !== selected.id} onSelect={() => setSelectedId(j.id)} />
-          ))}
-        </svg>
-        </div>
+        {wide ? (
+          <svg viewBox="0 0 1000 620" className="h-auto w-full" data-testid="sky-map">
+            {journeys.map((j) => (
+              <Constellation key={j.id} j={j} selected={j.id === selected.id} dimmed={j.id !== selected.id} onSelect={() => setSelectedId(j.id)} />
+            ))}
+          </svg>
+        ) : (
+          <RotatingSky index={index} onIndex={(i) => setSelectedId(skyJourneys()[i].id)} />
+        )}
 
         <AnimatePresence mode="wait">
           <motion.aside
@@ -295,7 +384,9 @@ export default function BeginPage() {
         </AnimatePresence>
       </div>
 
-      <p className="relative z-10 pb-8 text-center text-xs opacity-55">Tap a constellation to see its nights. The forks beneath each star are that night's two doorways.</p>
+      <p className="relative z-10 pb-8 text-center text-xs opacity-55">
+        <span className="lg:hidden">Swipe to turn the sky. </span><span className="hidden lg:inline">Tap a constellation to see its nights. </span>The forks beneath each star are that night's two doorways.
+      </p>
     </div>
   );
 }
