@@ -63,10 +63,10 @@ export default function Safarnama() {
 
 
 
-      <div role="tablist" aria-label="Safarnama sections" className="mt-14 flex gap-7 overflow-x-auto whitespace-nowrap border-b border-[hsl(var(--gold)/0.4)] px-2 sm:justify-center">
+      <div role="tablist" aria-label="Safarnama sections" className="mt-14 flex gap-7 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-[hsl(var(--gold)/0.4)] px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center">
         {TABS.map(({ id, label }) => (
           <button key={id} role="tab" aria-selected={tab === id} data-testid={`tab-safarnama-${id}`} onClick={() => setTab(id)}
-            className={cn("-mb-px border-b px-1 pb-3 font-serif text-lg transition-colors",
+            className={cn("cursor-pointer border-b-2 px-1 pb-3 font-serif text-lg transition-colors",
               tab === id ? "border-[hsl(var(--ink))] text-[hsl(var(--ink))]" : "border-transparent text-[hsl(var(--date)/0.65)] hover:text-[hsl(var(--ink))]")}>
             {label}
           </button>

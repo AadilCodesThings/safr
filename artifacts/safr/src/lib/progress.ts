@@ -25,6 +25,7 @@ export type Progress = {
   giving: GivingMark[];
   seals?: Seal[];
   story?: MyStory;
+  menu?: string[]; // recipe-book keys chosen for "tonight's menu"
 };
 
 const KEY = "safr.progress.v1";

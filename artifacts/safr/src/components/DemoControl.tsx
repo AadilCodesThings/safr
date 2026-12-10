@@ -96,7 +96,7 @@ export function DemoControl({ variant = "light" }: { variant?: "light" | "dark" 
         onClick={() => setOpen((o) => !o)}
         data-testid="button-demo-controls"
         className={cn(
-          "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm transition-colors",
+          "inline-flex items-center gap-1.5 px-2 py-1 text-[13px] transition-colors sm:px-2.5 sm:py-1.5 sm:text-sm",
           dark ? "text-[#f7efe0] hover:bg-white/10" : "border border-[hsl(var(--gold)/0.5)] text-[hsl(var(--date))] hover:bg-[hsl(var(--vellum)/0.6)]",
         )}
       >

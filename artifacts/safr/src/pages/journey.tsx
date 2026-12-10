@@ -37,12 +37,13 @@ export default function JourneyPage() {
         style={{ background: a && z ? `linear-gradient(100deg, ${a.bottom} 0%, ${a.top} 30%, #6c4c7b 58%, ${z.top} 100%)` : undefined }}>
         <div className="absolute inset-y-0 right-0 w-1/2"><Stars opacity={0.8} count={36} /></div>
         <Skyline className="absolute inset-x-0 bottom-0 h-[40%] w-full" foreground="river" far="#3a2a3c" mid="#24192a" near="#150f1c" lamps={0.85} seed={11} />
-        <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-center px-4 text-[#f7efe0] sm:px-6">
-          <Link href="/" data-testid="link-back-home" className="inline-flex w-fit items-center gap-2 text-sm opacity-85 hover:opacity-100">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-black/15" />
+        <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col justify-center px-4 text-[#f7efe0] sm:px-6">
+          <Link href="/" data-testid="link-back-home" className="inline-flex w-fit items-center gap-2 text-sm opacity-90 hover:opacity-100">
             <Glyph name="back" size={16} /> All journeys
           </Link>
-          <h1 className="mt-5 text-6xl leading-none [text-shadow:0_1px_20px_rgba(12,8,16,0.4)] sm:text-8xl">{journey.title}</h1>
-          <p className="mt-3 font-serif text-2xl italic opacity-90">{journey.subtitle}</p>
+          <h1 className="mt-5 text-6xl leading-none [text-shadow:0_2px_20px_rgba(12,8,16,0.55)] sm:text-8xl">{journey.title}</h1>
+          <p className="mt-3 font-serif text-2xl italic opacity-95 [text-shadow:0_1px_12px_rgba(12,8,16,0.65)]">{journey.subtitle}</p>
         </div>
       </section>
 
